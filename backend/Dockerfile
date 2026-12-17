@@ -7,6 +7,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libmagic1 \
     curl \
     jq \
+    # gosu: dropar privilégio de root para o usuário 'app' no entrypoint, depois
+    # de ajustar a posse do volume bind-montado (ver entrypoint.sh).
+    gosu \
     build-essential \
     python3-dev \
     # WeasyPrint dependencies
@@ -33,6 +36,16 @@ RUN pip install --no-cache-dir wheel uWSGI && \
     pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+
+# Usuário sem privilégios (issue #7 — menor privilégio). uid/gid 1000 fixos e
+# iguais aos do nginx, para que os arquivos gravados nos volumes compartilhados
+# (ex.: backups, lidos pelo nginx) tenham dono consistente entre os containers.
+# HOME gravável é obrigatório para o LibreOffice (cria ~/.config ao gerar PPTX).
+RUN groupadd -r -g 1000 app \
+    && useradd -r -u 1000 -g app -m -d /home/app -s /usr/sbin/nologin app \
+    && mkdir -p /app/staticfiles /app/data /home/app \
+    && chown -R app:app /app /home/app
+ENV HOME=/home/app
 
 # Tornar entrypoint executável
 RUN chmod +x entrypoint.sh

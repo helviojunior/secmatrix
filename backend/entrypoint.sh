@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -e
 
+# Menor privilégio (issue #7): o container é iniciado como root apenas para
+# ajustar a posse do volume bind-montado /app/data — que o Docker cria como root
+# no host — e então dropa para o usuário 'app' via gosu. A aplicação (uwsgi,
+# migrações, geração de relatórios) roda toda como não-root.
+if [ "$(id -u)" = "0" ]; then
+    chown -R app:app /app/data 2>/dev/null || true
+    exec gosu app "$0" "$@"
+fi
+
 export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-matrix.settings}"
 
 echo "==> Waiting for database..."

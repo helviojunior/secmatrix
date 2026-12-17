@@ -1,6 +1,15 @@
 #!/bin/sh
 set -e
 
+# Menor privilégio (issue #7): iniciado como root apenas para ajustar a posse do
+# volume de TLS bind-montado (/etc/nginx/tls, criado como root no host) e então
+# dropa para o usuário 'app' via gosu. O nginx escuta 80/443 mesmo sem root
+# graças à capability cap_net_bind_service aplicada ao binário no Dockerfile.
+if [ "$(id -u)" = "0" ]; then
+    chown -R app:app /etc/nginx/tls 2>/dev/null || true
+    exec gosu app "$0" "$@"
+fi
+
 TLS_DIR="/etc/nginx/tls"
 CERT_FILE="${TLS_DIR}/tls.cer"
 KEY_FILE="${TLS_DIR}/tls.key"
