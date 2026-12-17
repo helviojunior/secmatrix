@@ -34,7 +34,75 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Gate de supply-chain (issues #9/#10): antes de buildar/publicar, o pipeline
+  # confirma que as dependências estão FIXADAS e consistentes com os manifests.
+  # Se qualquer verificação falhar, nada é publicado (build-and-push depende deste
+  # job). As imagens, por sua vez, instalam com --require-hashes (backend) e
+  # --frozen-lockfile (frontend), então o próprio build recusa qualquer deriva.
+  verify-locks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Backend — fully pinned + hashed + installable (issue #10)
+        run: |
+          set -euo pipefail
+          cd backend
+          # 1) toda linha de requisito precisa estar fixada com ==
+          if grep -nE '^[A-Za-z0-9].*' requirements.txt | grep -vE '==' ; then
+            echo "::error::requirements.txt has an unpinned requirement (missing '==')."
+            exit 1
+          fi
+          # 2) precisa conter hashes (gerado por pip-compile --generate-hashes)
+          if ! grep -q -- '--hash=' requirements.txt; then
+            echo "::error::requirements.txt has no --hash entries; regenerate with pip-compile --generate-hashes."
+            exit 1
+          fi
+          # 3) o lock precisa ser auto-consistente e instalável com hashes
+          #    (--dry-run resolve e confere os hashes sem instalar).
+          python -m pip install --upgrade pip >/dev/null
+          pip install --require-hashes --dry-run -r requirements.txt
+          echo "==> backend lock OK"
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Frontend — yarn.lock matches package.json (issue #9)
+        run: |
+          set -euo pipefail
+          cd frontend
+          # yarn classic 1.x (o mesmo do node:20-alpine do build e do lockfile).
+          # --frozen-lockfile falha se package.json divergir do yarn.lock ou se
+          # o lockfile estiver ausente — nenhuma resolução de versões aqui.
+          yarn --version
+          yarn install --frozen-lockfile
+          echo "==> frontend lock OK"
+
+      - name: Upload lock files (audit trail)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-locks
+          path: |
+            backend/requirements.in
+            backend/requirements.txt
+            frontend/package.json
+            frontend/yarn.lock
+          if-no-files-found: error
+
   build-and-push:
+    needs: verify-locks
     runs-on: ubuntu-latest
     permissions:
       contents: read
