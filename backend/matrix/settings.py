@@ -95,7 +95,14 @@ DATA_DIR = Path("/app/data")
 SECRET_KEY = ''
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 'yes')
+# Defaults to False (issue #12): a missing DEBUG must not silently enable the
+# insecure dev behaviour (detailed error pages, ALLOWED_HOSTS=['*']).
+DEBUG = os.environ.get('DEBUG', 'False').lower() in ('true', '1', 'yes')
+
+# SECURITY WARNING: disables the MFA (TOTP) step at login for ALL users.
+# Dedicated, explicit flag (issue #12) — never tied to DEBUG and off by default,
+# so MFA is never skipped by omission. Only enable it deliberately for testing.
+SKIP_MFA = os.environ.get('SKIP_MFA', 'False').lower() in ('true', '1', 'yes')
 
 ALLOWED_HOSTS = ['*']
 

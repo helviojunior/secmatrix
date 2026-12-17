@@ -62,8 +62,9 @@ class EmailStepView(APIView):
         # Store email in session
         request.session['login_email'] = email
 
-        # In DEBUG mode, skip MFA step
-        if settings.DEBUG:
+        # Explicit opt-in flag only (issue #12) — never tied to DEBUG, so the
+        # MFA step is never skipped by omission.
+        if settings.SKIP_MFA:
             request.session['mfa_verified'] = True
             return Response({'detail': 'ok', 'skip_mfa': True})
 
@@ -154,7 +155,7 @@ class PasswordStepView(APIView):
                 status=400,
             )
 
-        if not settings.DEBUG and not request.session.get('mfa_verified'):
+        if not settings.SKIP_MFA and not request.session.get('mfa_verified'):
             return Response(
                 {'detail': tr(request, 'auth.mfaNotCompleted')},
                 status=400,
