@@ -105,12 +105,12 @@ def ensure_default_report_theme():
                 images=[dict(img) for img in DEFAULT_COVER_IMAGES],
                 cover_hide_default_art=True,
             )
-            log.info("Tema de relatório padrão 'Default' criado no startup.")
+            log.info("Default report theme 'Default' created at startup.")
         except (OperationalError, ProgrammingError):
             # Banco ainda não migrado (ex.: primeiro boot antes do migrate).
-            log.warning("Tabela de temas indisponível; pulando criação do tema padrão.")
+            log.warning("Report theme table unavailable; skipping default theme creation.")
     except Exception:
-        log.exception("Falha ao garantir o tema de relatório padrão.")
+        log.exception("Failed to ensure the default report theme.")
 
 
 def bootstrap_oidc_from_azure():
@@ -129,8 +129,8 @@ def bootstrap_oidc_from_azure():
 
     url = _oidc_discovery_url()
     if not url:
-        log.warning("OIDC habilitado, mas nenhuma URL de descoberta encontrada "
-                    "(defina OIDC_DISCOVERY_URL ou OIDC_TENANT_ID).")
+        log.warning("OIDC enabled but no discovery URL found "
+                    "(set OIDC_DISCOVERY_URL or OIDC_TENANT_ID).")
         return
 
     try:
@@ -138,9 +138,9 @@ def bootstrap_oidc_from_azure():
         resp = requests.get(url, timeout=10)
         resp.raise_for_status()
         settings.OIDC_CONFIG = resp.json() or {}
-        log.info("OIDC auto-configurado via well-known (%s).", url)
+        log.info("OIDC auto-configured via well-known (%s).", url)
     except Exception:
-        log.exception("Falha ao obter openid-configuration (%s).", url)
+        log.exception("Failed to fetch openid-configuration (%s).", url)
 
 
 def _oidc_discovery_url():
