@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  
+  <rect width="1000" height="1000" fill="#050505" />
+
+  
+  <polygon points="500,100 846.41,300 846.41,700 500,900 153.59,700 153.59,300" fill="none" stroke="#eb1625" stroke-width="56" stroke-linejoin="miter" />
+
+  
+  <g stroke="#2c2732" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    
+    <polygon points="500,245 720.83,372.5 720.83,627.5 500,755 279.17,627.5 279.17,372.5" fill="none" />
+    
+    <line x1="500" y1="500" x2="500" y2="245" />
+    <line x1="500" y1="500" x2="720.83" y2="372.5" />
+    <line x1="500" y1="500" x2="720.83" y2="627.5" />
+    <line x1="500" y1="500" x2="500" y2="755" />
+    <line x1="500" y1="500" x2="279.17" y2="627.5" />
+    <line x1="500" y1="500" x2="279.17" y2="372.5" />
+  </g>
+
+  
+  <g fill="#eb1625">
+    <circle cx="500" cy="245" r="44" />
+    <circle cx="720.83" cy="372.5" r="44" />
+    <circle cx="720.83" cy="627.5" r="44" />
+    <circle cx="500" cy="755" r="44" />
+    <circle cx="279.17" cy="627.5" r="44" />
+    <circle cx="279.17" cy="372.5" r="44" />
+    <circle cx="500" cy="500" r="66" />
+  </g>
+</svg>

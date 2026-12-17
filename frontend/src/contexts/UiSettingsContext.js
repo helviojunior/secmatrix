@@ -11,12 +11,13 @@ import api from "lib/api";
 // same-origin paths (/api/..., /assets/...) are all used as-is.
 export const resolveBrandingUrl = (value) => value || "";
 
-// Defaults — must mirror the backend UiSettings model defaults.
+// Defaults — must mirror the backend UiSettings model defaults. Branding is now
+// served as local static assets (frontend/public), not from an external host.
 export const UI_DEFAULTS = {
-  logoUrl: "https://media.sec4us.com.br/logo/sec4us-dark-mode.png",
+  logoUrl: "/brand/secmatrix-dark.svg",
   logoAlignment: "center", // left | center | right
   sidebarActiveColor: "#34d399", // emerald-400
-  faviconUrl: "https://media.sec4us.com.br/icon/favicon.ico",
+  faviconUrl: "/favicon.ico",
   companyName: "SecMatrix",
 };
 
