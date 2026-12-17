@@ -117,7 +117,12 @@ from secmatrix.views.mitre import (
 
 app_name = 'secmatrix'
 
-favicon_view = RedirectView.as_view(url='/static/favicon.png', permanent=True)
+# Direct-backend favicon (dev/runserver, API docs). In production nginx serves
+# /favicon.ico from the SPA before a request reaches the backend, so this is a
+# fallback. Points at the SecMatrix favicon shipped in the backend static
+# (collected to STATIC_ROOT); not a permanent redirect, to avoid browsers
+# caching a stale target.
+favicon_view = RedirectView.as_view(url='/static/favicon.ico', permanent=False)
 
 urlpatterns = [
 
