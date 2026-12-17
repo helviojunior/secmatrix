@@ -1,0 +1,31 @@
+# WSGI server used to run the app (previously installed unpinned in the
+# Dockerfile). Kept here so it is pinned + hashed with everything else.
+uWSGI
+requests
+py7zr==1.0.0
+pyotp
+bcrypt
+Pillow>=7
+qrcode[pil]
+python-dotenv==1.1.1
+cryptography==45.0.7
+jwcrypto>=1.5
+
+#DJANGO LIBS
+django-cors-headers
+djangorestframework>=3.12.4
+drf-spectacular>=0.27
+Django==5.2.3
+dj-static>=0.0.6
+django-fullurl
+django-filter
+django-crontab
+djangorestframework-simplejwt
+django-recaptcha
+psycopg2-binary
+dj-database-url
+weasyprint
+matplotlib
+markdown
+python-pptx
+PyJWT[crypto]>=2.8.0
