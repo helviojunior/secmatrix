@@ -47,6 +47,7 @@ Fields you **must** review:
 | Variable | Purpose |
 |----------|---------|
 | `SECRET_KEY` | **Required.** Generate a long random key and keep it fixed. |
+| `POSTGRES_PASSWORD` | **Required.** Database password, no default shipped in the repo — the stack aborts with a clear error if left blank. |
 | `COMPANY_NAME` | Brand shown across the system (login, reports, emails). |
 | `SUPERADMIN_EMAIL` | Super-admin email created on first boot. |
 | `SUPERADMIN_PASSWORD` | Optional. Empty = a strong random password, printed to the logs. |

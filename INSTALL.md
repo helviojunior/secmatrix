@@ -71,6 +71,7 @@ Campos que você **precisa** rever antes do primeiro boot:
 | Variável             | Para quê                                                                 |
 | -------------------- | ------------------------------------------------------------------------ |
 | `SECRET_KEY`         | **Obrigatória.** Gere uma chave longa e aleatória e **mantenha-a fixa** (trocar invalida sessões e tokens). |
+| `POSTGRES_PASSWORD`  | **Obrigatória.** Senha do banco — **sem padrão versionado**. Defina uma senha forte; a stack aborta com erro claro se ficar em branco. |
 | `COMPANY_NAME`       | Marca exibida em todo o sistema (login, relatórios, e-mails).            |
 | `SUPERADMIN_EMAIL`   | E-mail do super-admin criado no 1º boot. Padrão: `admin@example.com`.    |
 | `SUPERADMIN_PASSWORD`| Opcional. Se vazio, uma **senha forte aleatória é gerada** e impressa nos logs. |
@@ -86,8 +87,8 @@ python3 -c "import secrets; print(secrets.token_urlsafe(64))"
 
 Notas:
 
-- As credenciais do PostgreSQL já estão alinhadas entre o `.env` e o
-  `docker-compose.yml` — não precisa alterar para um deploy padrão.
+- O `POSTGRES_PASSWORD` é lido do `.env` pelo `docker-compose.yml` (não há senha
+  padrão no repositório). Usuário e banco padrão (`secmatrix`) seguem alinhados.
 - Os segredos da chave JWE (`RSA_*`) **não** vão no `.env` da raiz: são gerados
   automaticamente em `secmatrix_data/.env` no primeiro boot.
 

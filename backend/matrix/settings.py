@@ -276,9 +276,9 @@ _missing = [k for k in ('NAME', 'USER', 'PASSWORD') if not _pg_conf[k]]
 if _missing:
     from django.core.exceptions import ImproperlyConfigured
     raise ImproperlyConfigured(
-        'Configuração do PostgreSQL incompleta: defina '
+        'Incomplete PostgreSQL configuration: set '
         + ', '.join('POSTGRES_' + ('DB' if k == 'NAME' else k) for k in _missing)
-        + '. O SecMatrix requer PostgreSQL; SQLite não é suportado.'
+        + '. SecMatrix requires PostgreSQL; SQLite is not supported.'
     )
 DATABASES = {
     'default': {

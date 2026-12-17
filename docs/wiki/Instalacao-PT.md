@@ -47,6 +47,7 @@ Campos que você **precisa** rever:
 | Variável | Para quê |
 |----------|----------|
 | `SECRET_KEY` | **Obrigatória.** Gere uma chave longa e aleatória e mantenha-a fixa. |
+| `POSTGRES_PASSWORD` | **Obrigatória.** Senha do banco, sem padrão versionado — a stack aborta com erro claro se ficar em branco. |
 | `COMPANY_NAME` | Marca exibida no sistema (login, relatórios, e-mails). |
 | `SUPERADMIN_EMAIL` | E-mail do super-admin criado no 1º boot. |
 | `SUPERADMIN_PASSWORD` | Opcional. Vazio = senha forte aleatória, impressa nos logs. |
