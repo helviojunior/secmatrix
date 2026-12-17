@@ -39,6 +39,9 @@ services:
       APP_VERSION: "${APP_VERSION:-}"
       DEBUG: "False"
       BACKUP_X_ACCEL: "True"
+      # Dev only (issue #11): gera migrações no boot (makemigrations). Em produção
+      # esta variável fica ausente e o entrypoint apenas aplica migrações (migrate).
+      RUN_MAKEMIGRATIONS: "True"
       POSTGRES_HOST: "postgres"
       POSTGRES_PORT: "5432"
       POSTGRES_DB: "secmatrix"

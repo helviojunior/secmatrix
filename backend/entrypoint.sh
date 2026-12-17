@@ -27,7 +27,16 @@ done
 echo "==> Database is ready."
 
 echo "==> Checking migrations..."
-python manage.py makemigrations --noinput
+# Generating migrations at boot is risky in production (issue #11): uncommitted
+# model/state differences can create unexpected migrations and apply them to the
+# database. Production only APPLIES committed migrations (migrate). makemigrations
+# runs only in development, enabled via RUN_MAKEMIGRATIONS in docker-compose.dev.yml.
+case "${RUN_MAKEMIGRATIONS:-}" in
+    [Tt]rue|1|[Yy]es)
+        echo "==> [dev] Generating migrations (makemigrations)..."
+        python manage.py makemigrations --noinput
+        ;;
+esac
 python manage.py showmigrations --list 2>&1 | grep '\[ \]' && PENDING=1 || PENDING=0
 
 if [ "$PENDING" = "1" ]; then
