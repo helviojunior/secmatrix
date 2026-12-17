@@ -37,6 +37,14 @@ COPY . .
 # Tornar entrypoint executável
 RUN chmod +x entrypoint.sh
 
+# Versão embutida na imagem (o workflow de release passa --build-arg APP_VERSION
+# com o conteúdo do arquivo VERSION). matrix.settings lê APP_VERSION do ambiente,
+# então a imagem reporta sua própria versão sem depender do arquivo VERSION
+# montado — é o que permite rodar produção só com docker-compose.yml + .env.
+# Fica aqui, no fim, para não invalidar o cache das camadas pesadas acima.
+ARG APP_VERSION=
+ENV APP_VERSION=${APP_VERSION}
+
 EXPOSE 8001
 
 ENTRYPOINT ["./entrypoint.sh"]

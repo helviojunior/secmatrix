@@ -1,9 +1,7 @@
-# Docker-compose for development/testing
-
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: secmatrix-postgres-dev
+    container_name: ${COMPOSE_PROJECT_NAME:-matrix}-postgres
     restart: unless-stopped
     environment:
       TZ: "America/Sao_Paulo"
@@ -12,8 +10,6 @@ services:
       POSTGRES_DB: secmatrix
     volumes:
       - ./secmatrix_data/postgres_db:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U secmatrix -d secmatrix"]
       interval: 5s
@@ -26,15 +22,12 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: secmatrix-backend-dev
+    container_name: ${COMPOSE_PROJECT_NAME:-matrix}-backend
     restart: unless-stopped
-    ports:
-      - "8000:8001"
     extra_hosts:
       - "proxy.local:host-gateway"
     volumes:
       - ./secmatrix_data:/app/data
-      - ./backend:/app
       - ./.env:/app/.env
       - ./VERSION:/app/VERSION:ro
     env_file:
@@ -42,36 +35,54 @@ services:
     environment:
       TZ: "America/Sao_Paulo"
       APP_VERSION: "${APP_VERSION:-}"
-      DEBUG: "True"
+      DEBUG: "False"
+      BACKUP_X_ACCEL: "True"
       POSTGRES_HOST: "postgres"
       POSTGRES_PORT: "5432"
       POSTGRES_DB: "secmatrix"
       POSTGRES_USER: "secmatrix"
       POSTGRES_PASSWORD: "secmatrix"
-      EMAIL_BACKEND: "django.core.mail.backends.console.EmailBackend"
-    command: ["python", "manage.py", "runserver", "0.0.0.0:8001"]
+    command:
+      - uwsgi
+      - --http
+      - 0.0.0.0:8001
+      - --http-buffer-size=32768
+      - --buffer-size=32768
+      # Required for the backup engine's background worker threads (async
+      # export, and async import analyse/restore) to actually run under uWSGI.
+      - --enable-threads
+      - --module
+      - matrix.wsgi
+      - --env
+      - DJANGO_SETTINGS_MODULE=matrix.settings
+      - --reload-mercy=1
+      - --worker-reload-mercy=1
+      - --req-logger
+      - file:/dev/null
+      - --touch-reload
+      - ./matrix/settings.py
     depends_on:
       postgres:
         condition: service_healthy
     networks:
       - secmatrix-net
 
-  frontend:
+  nginx:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: nginx/Dockerfile
       args:
-        REACT_APP_BACKEND_URL: "${REACT_APP_BACKEND_URL:-http://localhost:8000}"
-    container_name: secmatrix-frontend-dev
+        REACT_APP_BACKEND_URL: ""
+    container_name: ${COMPOSE_PROJECT_NAME:-matrix}-nginx
     restart: unless-stopped
     ports:
-      - "3001:3000"
+      - "${HTTPS_PORT:-443}:443"
     volumes:
-      - ./frontend/src:/app/src
-      - ./frontend/public:/app/public
+      - ./secmatrix_data/tls:/etc/nginx/tls
+      # Backup bundles, served directly by nginx via X-Accel-Redirect.
+      - ./secmatrix_data/backups:/backups:ro
     environment:
       TZ: "America/Sao_Paulo"
-      REACT_APP_BACKEND_URL: "${REACT_APP_BACKEND_URL:-http://localhost:8000}"
     depends_on:
       - backend
     networks:

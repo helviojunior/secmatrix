@@ -34,5 +34,8 @@ ssh "${SERVER}" << 'EOF'
 cd /u01/secmatrix/
 export APP_VERSION="$(tr -d ' \n\r' < VERSION)"
 echo "Deploying APP_VERSION=${APP_VERSION}"
-docker compose up -d --build
+# Deploy a partir do código enviado por rsync: builda as imagens localmente no
+# servidor usando o compose de desenvolvimento. O docker-compose.yml de produção
+# é reservado para quem consome as imagens publicadas no Docker Hub.
+docker compose -f docker-compose.dev.yml up -d --build
 EOF

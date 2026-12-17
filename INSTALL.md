@@ -11,20 +11,28 @@ carregados.
 ## Pré-requisitos
 
 - **Docker** e o plugin **Docker Compose v2** (`docker compose …`).
-- **Git** para obter o código.
-- **Acesso à internet** no servidor (o build baixa imagens base e a ingestão do
-  MITRE baixa os bundles STIX oficiais).
+- **`curl`** (ou `wget`) para baixar os arquivos de configuração.
+- **Acesso à internet** no servidor (o Docker baixa as imagens publicadas no
+  Docker Hub e a ingestão do MITRE baixa os bundles STIX oficiais).
 - Uma porta livre para HTTPS (o padrão publicado é a **10443**).
 - Banco de dados: **PostgreSQL** já vem embutido no Compose. SQLite **não** é
   suportado.
 
 ---
 
-## 1. Obter o código e subir com Docker Compose
+## 1. Obter os arquivos de configuração
+
+A produção roda a partir das **imagens publicadas no Docker Hub**
+(`m4v3r1ckbr/secmatrix-backend` e `m4v3r1ckbr/secmatrix-nginx`), então **não é
+preciso clonar o repositório**: baixe apenas o `docker-compose.yml` e o modelo
+de `.env` para um diretório de trabalho.
 
 ```sh
-git clone https://github.com/helviojunior/secmatrix.git
-cd secmatrix
+mkdir -p secmatrix && cd secmatrix
+
+BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
+curl -fsSLO "$BASE/docker-compose.yml"
+curl -fsSL  "$BASE/.env.example" -o .env.example
 ```
 
 A stack tem três serviços (ver `docker-compose.yml`):
@@ -41,8 +49,11 @@ certificados TLS, bundles de backup e o `.env` de segredos gerado).
 > **Ainda não suba a stack** — configure o `.env` primeiro (passo 2). Depois:
 >
 > ```sh
-> docker compose up -d --build
+> docker compose up -d
 > ```
+>
+> O `docker compose up -d` baixa automaticamente as imagens do Docker Hub (tag
+> `latest` por padrão; veja `APP_VERSION` no `.env` para fixar uma release).
 
 ---
 
@@ -80,10 +91,10 @@ Notas:
 - Os segredos da chave JWE (`RSA_*`) **não** vão no `.env` da raiz: são gerados
   automaticamente em `secmatrix_data/.env` no primeiro boot.
 
-Agora suba a stack:
+Agora suba a stack (baixa as imagens do Docker Hub na primeira execução):
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
 
 O backend aguarda o banco, aplica as migrações, coleta os estáticos e cria o
@@ -198,8 +209,11 @@ para o `/tmp` do container e depois execute o comando apontando para esse
 caminho:
 
 ```sh
-# 1) copie o PPTX para dentro do container (serviço "backend")
-docker compose cp docs/samples/powerpoint/sample.pptx backend:/tmp/sample.pptx
+# 1) baixe o template de exemplo (repo-less: direto do GitHub) e copie para o
+#    /tmp do container (serviço "backend")
+curl -fsSL -o /tmp/sample.pptx \
+  https://raw.githubusercontent.com/helviojunior/secmatrix/main/docs/samples/powerpoint/sample.pptx
+docker compose cp /tmp/sample.pptx backend:/tmp/sample.pptx
 
 # 2) ingira o template (upload + parse + mapeamentos)
 docker compose exec backend python manage.py ingest_pptx /tmp/sample.pptx --name Default
@@ -263,15 +277,19 @@ autoassinado.
 ## 7. Resumo rápido
 
 ```sh
-git clone https://github.com/helviojunior/secmatrix.git && cd secmatrix
-cp .env.example .env            # edite SECRET_KEY, COMPANY_NAME, SUPERADMIN_EMAIL, SMTP...
-docker compose up -d --build
+mkdir -p secmatrix && cd secmatrix
+BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
+curl -fsSLO "$BASE/docker-compose.yml"
+curl -fsSL  "$BASE/.env.example" -o .env
+nano .env                       # edite SECRET_KEY, COMPANY_NAME, SUPERADMIN_EMAIL, SMTP...
+docker compose up -d
 docker compose logs backend -f | grep -A 40 "SUPER ADMIN CRIADO"   # pegue a senha + MFA
 docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
 docker compose exec backend python manage.py ingest_mitre_attack --domain ics
 docker compose exec backend python manage.py ingest_owasp
 docker compose exec backend python manage.py ingest_owasp_tests
-docker compose cp docs/samples/powerpoint/sample.pptx backend:/tmp/sample.pptx
+curl -fsSL -o /tmp/sample.pptx "$BASE/docs/samples/powerpoint/sample.pptx"
+docker compose cp /tmp/sample.pptx backend:/tmp/sample.pptx
 docker compose exec backend python manage.py ingest_pptx /tmp/sample.pptx --name Default
 # Acesse: https://SEU_SERVIDOR:10443
 ```
@@ -294,8 +312,13 @@ docker compose exec backend python manage.py ingest_pptx /tmp/sample.pptx --name
 
 - **Backups / Restauração:** Admin → Backup (apenas super-admin, em sessão de
   navegador). Consulte as regras do projeto no `CLAUDE.md`.
-- **Versão:** o arquivo `VERSION` na raiz é a fonte única e é montado no backend;
-  a versão aparece prefixada com `v` na interface.
-- **Deploy remoto (opcional):** o `build.sh` lê `SERVER=user@host` do `.env`,
-  faz rsync do projeto e executa `docker compose up -d --build` no destino.
+- **Atualizar versão:** para subir para a release mais recente, baixe de novo o
+  `docker-compose.yml` (se mudou) e rode `docker compose pull && docker compose up -d`.
+  Para fixar uma release específica, defina `APP_VERSION` no `.env` antes.
+- **Versão:** a versão vem **embutida na imagem** (gravada no build a partir do
+  arquivo `VERSION`); aparece prefixada com `v` na interface. `APP_VERSION` no
+  `.env` seleciona qual release rodar e sobrescreve a exibida.
+- **Deploy a partir do código (mantenedores):** o `build.sh` lê `SERVER=user@host`
+  do `.env`, faz rsync do projeto e builda localmente no destino com
+  `docker compose -f docker-compose.dev.yml up -d --build` (não usa o Docker Hub).
 </content>

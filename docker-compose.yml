@@ -19,9 +19,10 @@ services:
       - secmatrix-net
 
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    # Imagem publicada no Docker Hub pelo workflow de release
+    # (.github/workflows/docker-publish.yml). APP_VERSION vem do arquivo VERSION
+    # (exportado pelo build.sh); cai para "latest" se não estiver definido.
+    image: m4v3r1ckbr/secmatrix-backend:${APP_VERSION:-latest}
     container_name: ${COMPOSE_PROJECT_NAME:-matrix}-backend
     restart: unless-stopped
     extra_hosts:
@@ -29,12 +30,13 @@ services:
     volumes:
       - ./secmatrix_data:/app/data
       - ./.env:/app/.env
-      - ./VERSION:/app/VERSION:ro
     env_file:
       - .env
     environment:
       TZ: "America/Sao_Paulo"
-      APP_VERSION: "${APP_VERSION:-}"
+      # A versão vem embutida na imagem (ENV APP_VERSION, gravada no build).
+      # Para rodar uma release específica, defina APP_VERSION no .env — isso
+      # ajusta a tag da imagem acima e é repassado ao container pelo env_file.
       DEBUG: "False"
       BACKUP_X_ACCEL: "True"
       POSTGRES_HOST: "postgres"
@@ -68,11 +70,9 @@ services:
       - secmatrix-net
 
   nginx:
-    build:
-      context: .
-      dockerfile: nginx/Dockerfile
-      args:
-        REACT_APP_BACKEND_URL: ""
+    # Imagem publicada no Docker Hub pelo workflow de release
+    # (.github/workflows/docker-publish.yml). Já embute o build do frontend.
+    image: m4v3r1ckbr/secmatrix-nginx:${APP_VERSION:-latest}
     container_name: ${COMPOSE_PROJECT_NAME:-matrix}-nginx
     restart: unless-stopped
     ports:
