@@ -6,8 +6,11 @@ WORKDIR /app
 ARG REACT_APP_BACKEND_URL=""
 ENV REACT_APP_BACKEND_URL=$REACT_APP_BACKEND_URL
 
-COPY frontend/package.json frontend/yarn.loc[k] ./
-RUN yarn install
+# Manifest + lockfile first (reproducible builds, issue #9). --frozen-lockfile
+# installs exactly what yarn.lock pins and fails if package.json drifts from it,
+# so no dependency versions are resolved at build time (supply-chain safety).
+COPY frontend/package.json frontend/yarn.lock ./
+RUN yarn install --frozen-lockfile
 
 COPY frontend/ .
 RUN yarn build

@@ -8,14 +8,12 @@ ARG REACT_APP_BACKEND_URL=http://localhost:8000
 # Definir como variável de ambiente para o build e runtime
 ENV REACT_APP_BACKEND_URL=$REACT_APP_BACKEND_URL
 
-# Copiar package.json
-COPY package.json ./
+# Copiar manifest + lockfile (reproducible builds, issue #9)
+COPY package.json yarn.lock ./
 
-# Tentar copiar yarn.lock se existir, senão continuar
-COPY yarn.loc[k] ./
-
-# Instalar dependências
-RUN yarn install
+# Instalar exatamente o que está no lockfile; falha se package.json divergir
+# do yarn.lock (nenhuma resolução de versões em tempo de build).
+RUN yarn install --frozen-lockfile
 
 # Copiar o resto do código
 COPY . .

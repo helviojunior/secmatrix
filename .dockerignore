@@ -1,0 +1,27 @@
+# Build context hygiene for the root-context image (nginx/Dockerfile, which
+# only needs frontend/ and nginx/). Keeps the context small and avoids shipping
+# data/secrets/VCS into the builder. Note: the backend image uses context
+# ./backend, so this file does not affect it (Docker reads ./backend/.dockerignore).
+
+.git
+.githooks
+.github
+.idea
+
+# Persistent app data: DB, uploads, TLS, backups, .env secrets — never in a build.
+secmatrix_data
+
+# Dependencies / build outputs (reinstalled from the committed lockfile in-image).
+**/node_modules
+frontend/build
+
+# Not needed to build the frontend image.
+backend
+docs
+tests
+nginx/Dockerfile.*
+
+# Noise
+*.log
+*.sqlite3
+.DS_Store
