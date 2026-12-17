@@ -11,16 +11,23 @@ carregados.
 ## Pré-requisitos
 
 - **Docker** + **Docker Compose v2** (`docker compose …`).
-- **Git** e **acesso à internet** no servidor (o build baixa imagens; a ingestão
-  do MITRE baixa os bundles STIX oficiais).
+- **`curl`** (ou `wget`) e **acesso à internet** no servidor (o Docker baixa as
+  imagens publicadas no Docker Hub; a ingestão do MITRE baixa os bundles STIX
+  oficiais).
 - Uma porta livre para HTTPS (o padrão publicado é a **10443**).
 - Banco: **PostgreSQL** já vem embutido no Compose (SQLite **não** é suportado).
 
-## 1. Obter o código
+## 1. Obter os arquivos de configuração
+
+A produção roda a partir das **imagens publicadas no Docker Hub**
+(`m4v3r1ckbr/secmatrix-backend` e `m4v3r1ckbr/secmatrix-nginx`): **não é preciso
+clonar o repositório**, basta baixar o `docker-compose.yml` e o modelo de `.env`.
 
 ```sh
-git clone https://github.com/helviojunior/secmatrix.git
-cd secmatrix
+mkdir -p secmatrix && cd secmatrix
+BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
+curl -fsSLO "$BASE/docker-compose.yml"
+curl -fsSL  "$BASE/.env.example" -o .env.example
 ```
 
 A stack tem três serviços: `secmatrix-postgres` (banco), `secmatrix-backend`
@@ -49,11 +56,14 @@ Campos que você **precisa** rever:
 Gerar uma `SECRET_KEY`: `python3 -c "import secrets; print(secrets.token_urlsafe(64))"`.
 Os segredos JWE (`RSA_*`) são gerados automaticamente em `secmatrix_data/.env`.
 
-Suba a stack:
+Suba a stack (baixa as imagens do Docker Hub na primeira execução; use `latest`
+por padrão ou fixe uma release com `APP_VERSION` no `.env`):
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
+
+> Atualizar depois: `docker compose pull && docker compose up -d`.
 
 ## 3. Usuário admin e MFA
 
@@ -93,9 +103,12 @@ próprio, coloque `tls.cer` + `tls.key` em `secmatrix_data/tls/` e rode
 ## Resumo rápido
 
 ```sh
-git clone https://github.com/helviojunior/secmatrix.git && cd secmatrix
-cp .env.example .env            # edite SECRET_KEY, COMPANY_NAME, SUPERADMIN_EMAIL, SMTP...
-docker compose up -d --build
+mkdir -p secmatrix && cd secmatrix
+BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
+curl -fsSLO "$BASE/docker-compose.yml"
+curl -fsSL  "$BASE/.env.example" -o .env
+nano .env                       # edite SECRET_KEY, COMPANY_NAME, SUPERADMIN_EMAIL, SMTP...
+docker compose up -d
 docker compose logs backend -f | grep -A 40 "SUPER ADMIN CRIADO"   # senha + MFA
 docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
 docker compose exec backend python manage.py ingest_mitre_attack --domain ics

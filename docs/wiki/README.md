@@ -49,7 +49,7 @@ As imagens em `images/` são geradas pelos scripts de demonstração do reposit�
 (`tests/demo_data/` e `tests/screenshots/`). Para regenerá-las:
 
 ```bash
-docker compose up -d
+docker compose -f docker-compose.dev.yml up -d --build   # builda a partir do código local
 ./tests/seed-demo.sh
 ./tests/capture-screenshots.sh
 cp tests/screenshots/out/*.png docs/wiki/images/

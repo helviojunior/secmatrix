@@ -29,9 +29,11 @@ Guia de uso, uma página por funcionalidade:
 ### Começando
 
 ```bash
-git clone https://github.com/helviojunior/secmatrix.git
-cd secmatrix
-docker compose up -d --build   # https://localhost:10443
+mkdir -p secmatrix && cd secmatrix
+BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
+curl -fsSLO "$BASE/docker-compose.yml"
+curl -fsSL  "$BASE/.env.example" -o .env   # ajuste SECRET_KEY, COMPANY_NAME...
+docker compose up -d   # imagens do Docker Hub · https://localhost:10443
 ```
 
 ---
@@ -57,9 +59,11 @@ Usage guide, one page per feature:
 ### Getting started
 
 ```bash
-git clone https://github.com/helviojunior/secmatrix.git
-cd secmatrix
-docker compose up -d --build   # https://localhost:10443
+mkdir -p secmatrix && cd secmatrix
+BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
+curl -fsSLO "$BASE/docker-compose.yml"
+curl -fsSL  "$BASE/.env.example" -o .env   # edit SECRET_KEY, COMPANY_NAME...
+docker compose up -d   # images from Docker Hub · https://localhost:10443
 ```
 
 > As telas desta Wiki usam dados **fictícios** (empresa `Empresa Exemplo Ltda`,
