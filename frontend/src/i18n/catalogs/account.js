@@ -48,6 +48,49 @@ const account = {
     "users.passwordResetSuccess": "Password reset successfully.",
     "users.resetPasswordError": "Failed to reset password.",
 
+    // ===== Users (admin credential management: tabs) =====
+    "users.tabData": "Data",
+    "users.tabTokens": "Access Tokens",
+    "users.tabSecurity": "Security",
+
+    // Set password
+    "users.setPasswordTitle": "Set password",
+    "users.setPasswordDesc": "Set a new password for this user.",
+    "users.newPasswordLabel": "New password",
+    "users.confirmPasswordLabel": "Confirm password",
+    "users.forceChange": "Require change on next login",
+    "users.forceChangeDesc": "The user must set a new password the next time they sign in.",
+    "users.setPasswordBtn": "Save password",
+    "users.setPasswordSuccess": "Password changed successfully.",
+    "users.setPasswordError": "Failed to change password.",
+    "users.pwMismatch": "The password and the confirmation do not match.",
+    "users.pwRequiredField": "Enter a password.",
+
+    // MFA
+    "users.mfaTitle": "MFA (Authenticator)",
+    "users.mfaDesc": "QR Code and secret key for this user's authenticator app.",
+    "users.mfaSecret": "Secret key",
+    "users.mfaScan": "Scan this QR Code in an authenticator app (Google Authenticator, Authy, etc.).",
+    "users.mfaSensitive": "Sensitive data — do not share.",
+    "users.mfaRegenerate": "Regenerate MFA",
+    "users.mfaRegenerateTitle": "Regenerate MFA?",
+    "users.mfaRegenerateConfirmPrefix": "A new MFA secret will be generated for ",
+    "users.mfaRegenerateConfirmSuffix": ". The current QR Code will stop working and the user must set it up again.",
+    "users.mfaRegenerateSuccess": "MFA regenerated successfully.",
+    "users.mfaLoadError": "Failed to load MFA.",
+    "users.mfaRegenerateError": "Failed to regenerate MFA.",
+
+    // Admin token management
+    "users.tokensDesc": "Manage this user's personal access tokens.",
+    "users.tokenDeleteTitle": "Delete token?",
+    "users.tokenDeleteConfirmPrefix": "Are you sure you want to delete ",
+    "users.tokenDeleteConfirmSuffix": "? This permanently removes the token.",
+    "users.tokenReactivate": "Reactivate",
+    "users.clientId": "Client ID",
+    "users.tokenNameRequired": "Enter a name for the token.",
+    "users.tokenExpiryRequired": "Enter the expiry date.",
+    "users.createTokenError": "Failed to create token.",
+
     // ===== Profile / My account =====
     "profile.title": "My account",
     "profile.subtitle": "Manage your personal data and access tokens.",
@@ -141,6 +184,49 @@ const account = {
     "users.reset": "Resetar",
     "users.passwordResetSuccess": "Senha redefinida com sucesso.",
     "users.resetPasswordError": "Erro ao redefinir senha.",
+
+    // ===== Users (gestão de credenciais pelo admin: abas) =====
+    "users.tabData": "Dados",
+    "users.tabTokens": "Tokens de Acesso",
+    "users.tabSecurity": "Segurança",
+
+    // Definir senha
+    "users.setPasswordTitle": "Definir senha",
+    "users.setPasswordDesc": "Defina uma nova senha para este usuário.",
+    "users.newPasswordLabel": "Nova senha",
+    "users.confirmPasswordLabel": "Confirmar senha",
+    "users.forceChange": "Exigir troca no próximo login",
+    "users.forceChangeDesc": "O usuário deverá definir uma nova senha no próximo acesso.",
+    "users.setPasswordBtn": "Salvar senha",
+    "users.setPasswordSuccess": "Senha alterada com sucesso.",
+    "users.setPasswordError": "Erro ao alterar a senha.",
+    "users.pwMismatch": "A senha e a confirmação não conferem.",
+    "users.pwRequiredField": "Informe uma senha.",
+
+    // MFA
+    "users.mfaTitle": "MFA (Autenticador)",
+    "users.mfaDesc": "QR Code e chave secreta para o aplicativo autenticador deste usuário.",
+    "users.mfaSecret": "Chave secreta",
+    "users.mfaScan": "Escaneie este QR Code em um aplicativo autenticador (Google Authenticator, Authy, etc.).",
+    "users.mfaSensitive": "Dado sensível — não compartilhe.",
+    "users.mfaRegenerate": "Regerar MFA",
+    "users.mfaRegenerateTitle": "Regerar MFA?",
+    "users.mfaRegenerateConfirmPrefix": "Um novo segredo MFA será gerado para ",
+    "users.mfaRegenerateConfirmSuffix": ". O QR Code atual deixará de funcionar e o usuário precisará configurá-lo novamente.",
+    "users.mfaRegenerateSuccess": "MFA regenerado com sucesso.",
+    "users.mfaLoadError": "Erro ao carregar MFA.",
+    "users.mfaRegenerateError": "Erro ao regerar MFA.",
+
+    // Gestão de tokens pelo admin
+    "users.tokensDesc": "Gerencie os tokens de acesso pessoal deste usuário.",
+    "users.tokenDeleteTitle": "Excluir token?",
+    "users.tokenDeleteConfirmPrefix": "Tem certeza que deseja excluir ",
+    "users.tokenDeleteConfirmSuffix": "? Isto remove o token permanentemente.",
+    "users.tokenReactivate": "Reativar",
+    "users.clientId": "Client ID",
+    "users.tokenNameRequired": "Informe um nome para o token.",
+    "users.tokenExpiryRequired": "Informe a data de validade.",
+    "users.createTokenError": "Erro ao criar token.",
 
     // ===== Profile / Minha Conta =====
     "profile.title": "Minha Conta",

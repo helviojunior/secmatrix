@@ -8,6 +8,8 @@ import { Label } from "components/ui/label";
 import { useAuth } from "contexts/AuthContext";
 import { useI18n } from "i18n";
 import api from "lib/api";
+import UserTokens from "pages/users/UserTokens";
+import UserSecurity from "pages/users/UserSecurity";
 
 function Toggle({ checked, onChange, label, description }) {
   return (
@@ -95,6 +97,10 @@ export default function UserForm() {
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [activeTab, setActiveTab] = useState("data");
+
+  // Admin credential-management tabs are system-admin-only and only when editing.
+  const showAdminTabs = isEditing && currentUser?.is_admin;
 
   useEffect(() => {
     const promises = [];
@@ -225,6 +231,39 @@ export default function UserForm() {
         )}
       </div>
 
+      {showAdminTabs && (
+        <div className="flex gap-1 mb-6 border-b border-border">
+          {[
+            { id: "data", label: t("users.tabData") },
+            { id: "security", label: t("users.tabSecurity") },
+            { id: "tokens", label: t("users.tabTokens") },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
+                activeTab === tab.id
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {showAdminTabs && activeTab === "security" && (
+        <UserSecurity userId={id} email={email} />
+      )}
+
+      {showAdminTabs && activeTab === "tokens" && (
+        <UserTokens userId={id} clientId={id} />
+      )}
+
+      {(!showAdminTabs || activeTab === "data") && (
+      <>
       {successMsg && (
         <div className="rounded-lg p-3 text-sm mb-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
           {successMsg}
@@ -347,6 +386,8 @@ export default function UserForm() {
           </form>
         </CardContent>
       </Card>
+      </>
+      )}
 
       {showResetConfirm && (
         <ConfirmModal

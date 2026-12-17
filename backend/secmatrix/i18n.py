@@ -229,6 +229,13 @@ CATALOGS = {
         'user.passwordResetSuccess': 'Password reset and e-mail sent successfully.',
         'user.onlyAdminCreateAdmin': 'Only system administrators can create administrators.',
         'user.onlyAdminChangeField': 'Only system administrators can change this field.',
+        'user.passwordChanged': 'Password changed successfully.',
+        'user.passwordRequired': 'Enter a password.',
+        'user.mfaRegenerated': 'MFA regenerated successfully.',
+        'user.tokenNotFound': 'Token not found.',
+        'user.tokenNameRequired': 'Enter a name for the token.',
+        'user.tokenExpiryRequired': 'Enter the expiry date.',
+        'user.tokenUpdated': 'Token updated successfully.',
 
         # E-mails
         'email.greeting': 'Hello, {name},',
@@ -413,6 +420,13 @@ CATALOGS = {
         'user.passwordResetSuccess': 'Senha redefinida e e-mail enviado com sucesso.',
         'user.onlyAdminCreateAdmin': 'Apenas administradores do sistema podem criar administradores.',
         'user.onlyAdminChangeField': 'Apenas administradores do sistema podem alterar este campo.',
+        'user.passwordChanged': 'Senha alterada com sucesso.',
+        'user.passwordRequired': 'Informe uma senha.',
+        'user.mfaRegenerated': 'MFA regenerado com sucesso.',
+        'user.tokenNotFound': 'Token não encontrado.',
+        'user.tokenNameRequired': 'Informe um nome para o token.',
+        'user.tokenExpiryRequired': 'Informe a data de validade.',
+        'user.tokenUpdated': 'Token atualizado com sucesso.',
 
         'email.greeting': 'Olá, {name},',
         'email.footer.copyright': '© {year} {brand}. Todos os direitos reservados.',

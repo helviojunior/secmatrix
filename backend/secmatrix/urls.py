@@ -20,6 +20,8 @@ from secmatrix.views.password_policy import (
 from secmatrix.views.user import (
     UserListCreateView, UserDetailView, UserToggleActiveView,
     UserResetPasswordView,
+    AdminUserTokenListCreateView, AdminUserTokenDetailView,
+    AdminUserSetPasswordView, AdminUserMfaView, AdminUserMfaRegenerateView,
 )
 from secmatrix.views.pentest import (
     PentestListCreateView, PentestDetailView,
@@ -153,6 +155,11 @@ urlpatterns = [
     path('api/users/<uuid:pk>/', UserDetailView.as_view(), name='user-detail'),
     path('api/users/<uuid:pk>/toggle-active/', UserToggleActiveView.as_view(), name='user-toggle-active'),
     path('api/users/<uuid:pk>/reset-password/', UserResetPasswordView.as_view(), name='user-reset-password'),
+    path('api/users/<uuid:pk>/set-password/', AdminUserSetPasswordView.as_view(), name='user-set-password'),
+    path('api/users/<uuid:pk>/mfa/', AdminUserMfaView.as_view(), name='user-mfa'),
+    path('api/users/<uuid:pk>/mfa/regenerate/', AdminUserMfaRegenerateView.as_view(), name='user-mfa-regenerate'),
+    path('api/users/<uuid:pk>/tokens/', AdminUserTokenListCreateView.as_view(), name='user-token-list'),
+    path('api/users/<uuid:pk>/tokens/<uuid:pat_pk>/', AdminUserTokenDetailView.as_view(), name='user-token-detail'),
 
     # Appearance / Branding
     path('api/ui-settings/', UiSettingsView.as_view(), name='ui-settings'),
