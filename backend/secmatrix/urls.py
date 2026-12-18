@@ -10,7 +10,7 @@ from secmatrix.views.profile import (
     PersonalAccessTokenListCreateView, PersonalAccessTokenRevokeView,
 )
 from secmatrix.views.company import (
-    CompanyListCreateView, CompanyDetailView,
+    CompanyListCreateView, CompanyDetailView, MyCompanyListView,
     CompanyWhiteLabelView, CompanyWhiteLabelLogoView,
 )
 from secmatrix.views.me import MeView
@@ -157,6 +157,7 @@ urlpatterns = [
 
     # Company CRUD
     path('api/companies/', CompanyListCreateView.as_view(), name='company-list'),
+    path('api/my/companies/', MyCompanyListView.as_view(), name='my-company-list'),
     path('api/companies/<uuid:pk>/', CompanyDetailView.as_view(), name='company-detail'),
     path('api/companies/<uuid:pk>/white-label/', CompanyWhiteLabelView.as_view(), name='company-white-label'),
     path('api/companies/<uuid:pk>/white-label/logo/', CompanyWhiteLabelLogoView.as_view(), name='company-white-label-logo'),

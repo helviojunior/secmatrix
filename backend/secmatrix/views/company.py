@@ -2,6 +2,7 @@ import os
 
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.db import models
 from django.http import FileResponse
 
 from rest_framework import serializers, status
@@ -56,6 +57,70 @@ class CompanyListCreateView(CompanyBaseView):
         )
 
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class MyCompanyListView(CompanyBaseView):
+    """Companies the authenticated user can access.
+
+    Unlike ``CompanyListCreateView`` (admin-only, all companies), this is a
+    read-only, per-user view: a system admin sees every enabled company, while
+    any other user sees the companies they belong to (as a company member) plus
+    the companies of the pentests visible to them. The set therefore covers the
+    ``company`` id of every test returned by the pentest list, so a client can
+    correlate the two by that id.
+    """
+
+    @extend_schema(
+        summary="Listar empresas acessíveis ao usuário",
+        responses={200: CompanySerializer(many=True)},
+    )
+    @require_scope(required_scope='auth')
+    def get(self, request):
+        from secmatrix.models import Pentest, PentestMember
+
+        user = request.user
+        if user.is_admin:
+            companies = Company.objects.filter(enabled=True)
+        else:
+            # Companies the user belongs to directly.
+            member_company_ids = set(
+                user.company_memberships.values_list('company_id', flat=True)
+            )
+
+            # Companies of the pentests the user can see — mirrors the pentest
+            # list access rules so the two stay in agreement (company-admin of a
+            # company, or an assigned member of a test), with the same private
+            # and blue-team visibility gates.
+            admin_company_ids = user.company_memberships.filter(
+                is_admin=True
+            ).values_list('company_id', flat=True)
+            member_pentest_ids = PentestMember.objects.filter(
+                user=user
+            ).values_list('pentest_id', flat=True)
+            visible_pentests = Pentest.objects.visible_to(user).filter(
+                enabled=True
+            ).filter(
+                models.Q(company_id__in=admin_company_ids)
+                | models.Q(id__in=member_pentest_ids)
+            )
+            blue_team_pentest_ids = PentestMember.objects.filter(
+                user=user, team='blue_team'
+            ).values_list('pentest_id', flat=True)
+            visible_pentests = visible_pentests.exclude(
+                id__in=blue_team_pentest_ids, blue_team_enabled=False,
+            )
+            pentest_company_ids = set(
+                visible_pentests.values_list('company_id', flat=True)
+            )
+
+            companies = Company.objects.filter(
+                enabled=True,
+                id__in=member_company_ids | pentest_company_ids,
+            )
+
+        companies = companies.order_by('name')
+        serializer = CompanySerializer(companies, many=True)
+        return Response(serializer.data)
 
 
 class CompanyDetailView(CompanyBaseView):

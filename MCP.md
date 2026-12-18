@@ -33,7 +33,7 @@ catalogs:
 
 | Resource | Access |
 |---|---|
-| Empresas (companies) | read + write |
+| Empresas (companies): lista das empresas acessíveis ao usuário (correlaciona com o campo `company` dos testes) + detalhe | **read-only** |
 | Testes (pentests): CRUD, close/reopen, merge, members, dashboard, history, MITRE/OWASP nav + heatmaps, unlinked activities, methodology template | read + write |
 | Apontamentos (activities): CRUD, clone, reorder, shares | read + write |
 | Evidências: texto + **upload de arquivo/print/imagem (base64)**, update, delete, reorder | read + write |

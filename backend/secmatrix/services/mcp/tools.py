@@ -8,7 +8,8 @@ must stay a projection of the API so the two can never drift or disagree.
 
 Exposed resources (by product decision): everything a user can do to a test and
 its findings from the UI —
-  - Empresas (companies)
+  - Empresas (companies): somente leitura — lista das empresas acessíveis ao
+    usuário (para correlação com o campo company dos testes) e detalhe por id.
   - Testes (pentests): CRUD, close/reopen, merge, members, dashboard, history,
     MITRE/OWASP nav + heatmaps, unlinked activities, methodology template
   - Apontamentos (activities): CRUD, clone, reorder, shares, and full evidence
@@ -59,38 +60,20 @@ def _data(required, desc):
 
 
 TOOLS = [
-    # ---- Empresas --------------------------------------------------------
+    # ---- Empresas (somente leitura) -------------------------------------
     {
         "name": "companies_list", "title": "Listar empresas", "access": "read",
-        "description": "Lista as empresas às quais o usuário tem acesso.",
-        "view": "secmatrix.views.company.CompanyListCreateView",
-        "method": "get", "path": "/api/companies/", "query": True,
+        "description": "Lista as empresas às quais o usuário tem acesso. "
+        "Cada empresa traz seu id, que corresponde ao campo company dos testes "
+        "retornados por pentests_list, para correlação.",
+        "view": "secmatrix.views.company.MyCompanyListView",
+        "method": "get", "path": "/api/my/companies/",
     },
     {
         "name": "company_get", "title": "Obter empresa", "access": "read",
         "description": "Detalha uma empresa pelo id.",
         "view": "secmatrix.views.company.CompanyDetailView",
         "method": "get", "path": "/api/companies/{pk}/",
-        "path_params": [["company_id", "pk"]],
-    },
-    {
-        "name": "company_create", "title": "Criar empresa", "access": "write",
-        "description": "Cria uma empresa.",
-        "view": "secmatrix.views.company.CompanyListCreateView",
-        "method": "post", "path": "/api/companies/", "body": "json",
-    },
-    {
-        "name": "company_update", "title": "Atualizar empresa", "access": "write",
-        "description": "Atualiza uma empresa existente.",
-        "view": "secmatrix.views.company.CompanyDetailView",
-        "method": "put", "path": "/api/companies/{pk}/",
-        "path_params": [["company_id", "pk"]], "body": "json",
-    },
-    {
-        "name": "company_delete", "title": "Excluir empresa", "access": "write",
-        "description": "Exclui uma empresa.",
-        "view": "secmatrix.views.company.CompanyDetailView",
-        "method": "delete", "path": "/api/companies/{pk}/",
         "path_params": [["company_id", "pk"]],
     },
 
