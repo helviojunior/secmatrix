@@ -66,7 +66,7 @@ under a test. When you record one, **always fill in**:
 |---|---|---|
 | **Origem** — your current (attacker) IP | `origin` (list of strings) | Determine the source IP you attacked *from* (e.g. `curl -s ifconfig.me` for the external IP, or the VPN/internal address in use). Record one or more. |
 | **Destino** — the target | `destination` (list of strings) | The target URL/host/IP you attacked. Record one or more. |
-| **Posição tática** — e.g. *Externa* | `tactical_position` (UUID) | **Ask the user for the current tactical position** (see decision rules). Resolve it to a `TacticalPosition` of this test (`tactical_positions_list`); create it with `tactical_position_create` if it does not exist yet. |
+| **Posição tática** — e.g. *Externa* | `tactical_position` (UUID) | **Ask the user for the current tactical position** (see decision rules). Resolve it to a `TacticalPosition` of this test (`tactical_positions_list`); create it with `tactical_position_create` if it does not exist yet. Tactical positions follow the **same access as the test** — anyone who can see the test (system admin, the company's admin, or an assigned member) can list and create them. |
 | **Início do ataque** — exact start | `start_datetime` (ISO 8601) | The exact date/time the attack started, e.g. `2026-12-18T14:03:00Z` (include the timezone). |
 | **Conclusão do ataque** — exact end | `end_datetime` (ISO 8601) | The exact date/time it finished. Must be **after** `start_datetime` (the API rejects otherwise). |
 | **Classificação conforme framework** | `technique`/`tactic` **or** `owasp_item`/`owasp_test_guide_ids` | Classify against the **framework of the test** (see "Classification"). |
@@ -141,7 +141,10 @@ Always ask (do not guess) in these situations:
 
 1. **Current tactical position** — before recording findings, ask *"Qual a posição
    tática atual?"* (e.g. *Externa*, *Interna*, *DMZ*). Reuse or create the matching
-   `TacticalPosition` for the test.
+   `TacticalPosition` for the test. `tactical_positions_list` /
+   `tactical_position_create` are scoped to the test's access, so if you can read
+   the test you can manage its positions — a prior *access denied* on these tools is
+   fixed; re-check the token/test if you still see one.
 2. **Which framework for a new test** — when you need to create a test, ask which
    framework/type it should use (it drives the type and classification). Map it to
    an existing `pentest_type` (via `pentest_types_list`); don't invent one.
@@ -222,7 +225,7 @@ Always ask (do not guess) in these situations:
 | Create a test | `pentest_create` | write |
 | MITRE / OWASP nav for a test | `pentest_mitre_nav` / `pentest_owasp_nav` | read |
 | OWASP item / test guides | `owasp_item_get` / `owasp_test_guides_list` | read |
-| List / create tactical positions | `tactical_positions_list` / `tactical_position_create` | read / write |
+| List / create tactical positions (access = the test's) | `tactical_positions_list` / `tactical_position_create` | read / write |
 | List activities | `activities_list` | read |
 | Create / update activity | `activity_create` / `activity_update` | write |
 | Add text evidence (code/output/note) | `activity_evidence_add_text` | write |
