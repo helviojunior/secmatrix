@@ -54,6 +54,25 @@ class TacticalPositionListCreateView(APIView):
     """List or create tactical positions scoped to a pentest."""
     permission_classes = [IsAuthenticated]
 
+    def _can_view_pentest(self, user, pentest):
+        """Same visibility rule as a pentest itself: system admins, company
+        admins of the test's company, and assigned members (blue-team members
+        only when the test has Blue Team enabled). Tactical positions are test
+        scoping data used when recording findings, so whoever can see the test
+        can list/create them."""
+        if user.is_admin:
+            return True
+        if user.company_memberships.filter(
+            company=pentest.company, is_admin=True
+        ).exists():
+            return True
+        membership = pentest.members.filter(user=user).first()
+        if not membership:
+            return False
+        if membership.team == 'blue_team' and not pentest.blue_team_enabled:
+            return False
+        return True
+
     def _get_pentest(self, pk, user):
         try:
             pentest = Pentest.objects.visible_to(user).get(pk=pk, enabled=True)
@@ -62,12 +81,11 @@ class TacticalPositionListCreateView(APIView):
                 {'detail': translate('pentest.notFound', language_for(user))},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        if not user.is_admin:
-            if not PentestMember.objects.filter(pentest=pentest, user=user, enabled=True).exists():
-                return None, Response(
-                    {'detail': translate('error.accessDenied', language_for(user))},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        if not self._can_view_pentest(user, pentest):
+            return None, Response(
+                {'detail': translate('error.accessDenied', language_for(user))},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         return pentest, None
 
     @extend_schema(
