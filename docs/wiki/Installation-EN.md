@@ -82,13 +82,33 @@ code** in a TOTP app (Google Authenticator, Aegis, 1Password…), enter the
 **6-digit code**, and submit. Password and MFA are saved together and you are
 signed in.
 
+![Initial setup screen (/setup)](images/00-setup.png)
+
 > The setup token changes on every backend restart and disappears once the
 > password is set; from then on `/setup` and its API routes are **denied**.
 
 ## 4. Framework ingestion (MITRE / OWASP)
 
-The catalogs are **not** bundled in the image — load them with management
-commands inside the container:
+The catalogs are **not** bundled in the image. As soon as you finish `/setup`,
+the app **ingests the frameworks automatically** — MITRE ATT&CK Enterprise and
+ICS, OWASP Top 10 and OWASP Testing Guides — showing per-stage progress
+(download → fetch → parsing → mapping → creating):
+
+![Automatic framework ingestion](images/01-setup-ingest.png)
+
+> ⏱️ This takes **about 5 minutes on average**. **Do not close the tab** while it
+> runs — closing it now may corrupt the initial installation. Ingestion keeps
+> running on the server even if the tab drops, and the commands are idempotent
+> (safe to re-run without duplicating data).
+
+When it finishes, every step turns green and you continue to the dashboard:
+
+![Ingestion complete](images/02-setup-ingest-done.png)
+
+### Manual ingestion (alternative)
+
+For headless environments, to re-ingest/update the catalogs, or if you prefer to
+run ingestion yourself, use the management commands inside the container:
 
 ```sh
 docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
@@ -98,8 +118,8 @@ docker compose exec backend python manage.py ingest_owasp_tests
 ```
 
 > ⚠️ With no frameworks loaded, restoring a **per-test export** package is
-> blocked. Ingest **before** importing test packages (see
-> [Backup & Restore](Backup-Restore-EN)).
+> blocked (see [Backup & Restore](Backup-Restore-EN)). `ingest_owasp_tests`
+> depends on `ingest_owasp` — run it first.
 
 ## 5. Access
 
@@ -118,9 +138,12 @@ curl -fsSL  "$BASE/.env.example" -o .env
 nano .env                       # edit SECRET_KEY, COMPANY_NAME, SMTP...
 docker compose up -d
 docker compose logs backend -f | grep "Setup token for the /setup page"   # then open /setup
-docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
-docker compose exec backend python manage.py ingest_mitre_attack --domain ics
-docker compose exec backend python manage.py ingest_owasp
-docker compose exec backend python manage.py ingest_owasp_tests
+# Open /setup: paste the token, set password + MFA. Framework ingestion runs
+# automatically at the end (~5 min — don't close the tab). Manual ingestion,
+# only if needed (headless/re-ingest):
+#   docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
+#   docker compose exec backend python manage.py ingest_mitre_attack --domain ics
+#   docker compose exec backend python manage.py ingest_owasp
+#   docker compose exec backend python manage.py ingest_owasp_tests
 # Open: https://YOUR_SERVER:10443
 ```

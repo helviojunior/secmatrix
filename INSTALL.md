@@ -140,15 +140,28 @@ Então:
 ## 4. Ingestão dos frameworks de referência (MITRE / OWASP)
 
 Os catálogos de referência (MITRE ATT&CK e OWASP) **não** são embarcados na
-imagem — você os carrega com comandos de gestão, executados **dentro do
-container backend**. Isso é necessário para vincular técnicas/táticas e itens
-OWASP aos apontamentos.
+imagem. Ao concluir a tela **`/setup`** (passo 3), a aplicação **ingere os
+frameworks automaticamente** — MITRE ATT&CK Enterprise e ICS, OWASP Top 10 e
+OWASP Testing Guides — exibindo uma tela de progresso por etapa (baixar → obter
+→ processar → mapear → criar).
+
+![Ingestão automática dos frameworks](docs/wiki/images/01-setup-ingest.png)
+
+> ⏱️ O procedimento leva **em média 5 minutos**. **Não feche a aba** enquanto ele
+> roda — fechar agora pode corromper a instalação inicial. A ingestão continua no
+> servidor mesmo que a aba caia, e os comandos são idempotentes.
 
 > ⚠️ **Importante:** sem frameworks cadastrados, a restauração de um pacote de
 > **exportação por teste** é bloqueada (os vínculos de framework seriam
 > perdidos). Faça a ingestão **antes** de importar pacotes de teste.
 
-### MITRE ATT&CK
+### Ingestão manual (alternativa)
+
+Se preferir rodar você mesmo — ambientes headless, reingestão/atualização dos
+catálogos, ou domínios MITRE adicionais —, use os comandos de gestão **dentro do
+container backend**:
+
+#### MITRE ATT&CK
 
 ```sh
 # Enterprise (padrão)
@@ -162,7 +175,7 @@ docker compose exec backend python manage.py ingest_mitre_attack --domain mobile
 Baixa o bundle STIX oficial do domínio (requer internet). Use `--file <caminho>`
 para um STIX local, ou `--url <url>` para sobrepor a origem.
 
-### OWASP Top 10
+#### OWASP Top 10
 
 ```sh
 # Todos os frameworks (web, api e mobile)
@@ -171,7 +184,7 @@ docker compose exec backend python manage.py ingest_owasp
 
 Para um framework específico: `--framework web` (ou `api`, `mobile`).
 
-### OWASP Testing Guide (testes vinculados ao Top 10)
+#### OWASP Testing Guide (testes vinculados ao Top 10)
 
 ```sh
 docker compose exec backend python manage.py ingest_owasp_tests

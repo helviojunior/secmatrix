@@ -80,13 +80,34 @@ Lá: cole o **setup token**, defina a **senha do admin**, **escaneie o QR Code**
 num app TOTP (Google Authenticator, Aegis, 1Password…), informe o **código de 6
 dígitos** e envie. Senha e MFA são salvos juntos e você é autenticado.
 
+![Tela de configuração inicial (/setup)](images/00-setup.png)
+
 > O setup token muda a cada reinício do backend e some assim que a senha é
 > definida; a partir daí a tela `/setup` e suas rotas de API ficam **negadas**.
 
 ## 4. Ingestão dos frameworks (MITRE / OWASP)
 
-Os catálogos **não** são embarcados na imagem — carregue-os com comandos de
-gestão dentro do container:
+Os catálogos **não** são embarcados na imagem. Assim que você conclui o `/setup`,
+a aplicação **ingere os frameworks automaticamente** — MITRE ATT&CK Enterprise e
+ICS, OWASP Top 10 e OWASP Testing Guides — exibindo o progresso de cada etapa
+(baixar → obter → processar → mapear → criar):
+
+![Ingestão automática dos frameworks](images/01-setup-ingest.png)
+
+> ⏱️ O procedimento leva **em média 5 minutos**. **Não feche a aba** enquanto ele
+> roda — fechar agora pode corromper a instalação inicial. A ingestão continua no
+> servidor mesmo que a aba caia, e os comandos são idempotentes (podem ser
+> reexecutados sem duplicar dados).
+
+Ao concluir, todos os passos ficam verdes e você segue para o dashboard:
+
+![Ingestão concluída](images/02-setup-ingest-done.png)
+
+### Ingestão manual (alternativa)
+
+Para ambientes headless, para reingerir/atualizar os catálogos, ou se preferir
+rodar a ingestão por conta própria, use os comandos de gestão dentro do
+container:
 
 ```sh
 docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
@@ -96,8 +117,8 @@ docker compose exec backend python manage.py ingest_owasp_tests
 ```
 
 > ⚠️ Sem frameworks cadastrados, a restauração de um pacote de **exportação por
-> teste** é bloqueada. Faça a ingestão **antes** de importar pacotes de teste
-> (ver [Backup e Restauração](Backup-Restore-PT)).
+> teste** é bloqueada (ver [Backup e Restauração](Backup-Restore-PT)). O
+> `ingest_owasp_tests` depende do `ingest_owasp` — rode-o antes.
 
 ## 5. Acesso
 
@@ -116,9 +137,12 @@ curl -fsSL  "$BASE/.env.example" -o .env
 nano .env                       # edite SECRET_KEY, COMPANY_NAME, SMTP...
 docker compose up -d
 docker compose logs backend -f | grep "Setup token for the /setup page"   # depois abra /setup
-docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
-docker compose exec backend python manage.py ingest_mitre_attack --domain ics
-docker compose exec backend python manage.py ingest_owasp
-docker compose exec backend python manage.py ingest_owasp_tests
+# Abra /setup: cole o token, defina senha + MFA. A ingestão dos frameworks
+# roda automaticamente ao final (~5 min — não feche a aba). Ingestão manual,
+# só se necessário (headless/reingestão):
+#   docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
+#   docker compose exec backend python manage.py ingest_mitre_attack --domain ics
+#   docker compose exec backend python manage.py ingest_owasp
+#   docker compose exec backend python manage.py ingest_owasp_tests
 # Acesse: https://SEU_SERVIDOR:10443
 ```

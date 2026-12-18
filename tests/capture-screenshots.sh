@@ -45,6 +45,27 @@ pip install --quiet -r "$SHOTS_DIR/requirements.txt"
 echo "==> Instalando Chromium para o Playwright ..."
 python -m playwright install chromium
 
+# ── Opcional: fluxo de instalação (/setup) ─────────────────────────
+# Captura a tela /setup e a tela de ingestão automática dos frameworks.
+# Precisa de uma stack RECÉM-CRIADA (super-admin ainda sem senha) e do
+# SETUP_TOKEN, que sai nos logs do backend:
+#   docker compose logs backend | grep "Setup token for the /setup page"
+# ATENÇÃO: conclui o setup de verdade — PROVISIONA a instância.
+# Variáveis: SETUP_TOKEN (obrigatória), WAIT_DONE=1 (espera concluir a
+# ingestão e captura a tela final), SETUP_ONLY=1 (captura só o /setup e sai).
+if [ -n "${SETUP_TOKEN:-}" ]; then
+  echo "==> Capturando o fluxo de instalação (/setup) ..."
+  SETUP_ARGS=(--base-url "$BASE_URL" --out "$OUT_DIR" --token "$SETUP_TOKEN")
+  if [ "${WAIT_DONE:-0}" = "1" ]; then
+    SETUP_ARGS+=(--wait-done)
+  fi
+  python "$SHOTS_DIR/capture_setup.py" "${SETUP_ARGS[@]}"
+  if [ "${SETUP_ONLY:-0}" = "1" ]; then
+    echo "==> SETUP_ONLY=1 — screenshots em: $OUT_DIR"
+    exit 0
+  fi
+fi
+
 ARGS=(--base-url "$BASE_URL" --out "$OUT_DIR")
 if [ "${FULL_PAGE:-0}" = "1" ]; then
   ARGS+=(--full-page)

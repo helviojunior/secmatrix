@@ -135,7 +135,10 @@ docker compose up -d --build
 docker compose logs backend -f | grep "Setup token for the /setup page"
 ```
 
-Then ingest the reference frameworks (one-time):
+When you finish `/setup`, the reference frameworks (MITRE ATT&CK Enterprise &
+ICS, OWASP Top 10 & Testing Guides) are **ingested automatically** with a live
+progress screen (~5 min — don't close the tab). To run it manually instead
+(headless / re-ingest):
 
 ```bash
 docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
@@ -155,7 +158,7 @@ reports:
 
 ```bash
 docker compose up -d
-# (ingest the frameworks once, as above)
+# finish /setup — frameworks are ingested automatically (or run them manually, as above)
 ./tests/seed-demo.sh            # seed fictitious data + export example reports
 ./tests/capture-screenshots.sh  # capture the Wiki/README screenshots
 # copy tests/screenshots/out/*.png -> docs/wiki/images/
