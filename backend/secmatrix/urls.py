@@ -14,7 +14,7 @@ from secmatrix.views.company import (
     CompanyWhiteLabelView, CompanyWhiteLabelLogoView,
 )
 from secmatrix.views.me import MeView
-from secmatrix.views.setup import SetupView, SetupPasswordCheckView
+from secmatrix.views.setup import SetupView, SetupPasswordCheckView, SetupIngestView
 from secmatrix.views.password_policy import (
     SystemPasswordPolicyView, CompanyPasswordPolicyView,
 )
@@ -144,6 +144,7 @@ urlpatterns = [
     # First-boot super-admin setup (inert once the admin password is set).
     path('api/setup/', SetupView.as_view(), name='setup'),
     path('api/setup/password-check/', SetupPasswordCheckView.as_view(), name='setup-password-check'),
+    path('api/setup/ingest/', SetupIngestView.as_view(), name='setup-ingest'),
 
     # OIDC (Office365 / Azure AD)
     path('oidc/login', oidc_login, name='oidc_login'),

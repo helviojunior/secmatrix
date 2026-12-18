@@ -32,9 +32,11 @@ from rest_framework.views import APIView
 
 from drf_spectacular.utils import extend_schema, inline_serializer
 
+from secmatrix.decorators import require_scope
 from secmatrix.i18n import set_language_cookie, tr
 from secmatrix.jwe_auth import create_token
 from secmatrix.models import User
+from secmatrix.services import setup_ingest
 from secmatrix.password_validation import (
     get_effective_policy,
     password_checks,
@@ -275,3 +277,44 @@ class SetupPasswordCheckView(APIView):
             "valid": all(c["ok"] for c in checks),
             "checks": checks,
         })
+
+
+class SetupIngestView(APIView):
+    """Reference-data ingestion for the end of the first-boot flow.
+
+    Runs the MITRE ATT&CK (enterprise + ics) and OWASP (Top 10 + Testing Guides)
+    ingestion commands in a background thread and reports live per-step progress
+    for the ``/setup`` screen to poll.
+
+    Unlike the token-driven routes above, this runs **after** the password is
+    set, so it is guarded by normal admin authentication (the operator is logged
+    in by the setup POST) via ``@require_scope('admin')`` on top of the default
+    ``IsAuthenticated`` — not by the setup token.
+    """
+
+    @extend_schema(
+        summary="Estado da ingestão inicial de dados de referência",
+        responses={200: inline_serializer("SetupIngestState", fields={
+            "running": serializers.BooleanField(),
+            "done": serializers.BooleanField(),
+            "error": serializers.CharField(allow_null=True),
+            "steps": serializers.ListField(child=serializers.DictField()),
+        })},
+    )
+    @require_scope(required_scope="admin")
+    def get(self, request):
+        return Response(setup_ingest.get_state())
+
+    @extend_schema(
+        summary="Iniciar a ingestão inicial de dados de referência",
+        request=None,
+        responses={200: inline_serializer("SetupIngestStartState", fields={
+            "running": serializers.BooleanField(),
+            "done": serializers.BooleanField(),
+            "error": serializers.CharField(allow_null=True),
+            "steps": serializers.ListField(child=serializers.DictField()),
+        })},
+    )
+    @require_scope(required_scope="admin")
+    def post(self, request):
+        return Response(setup_ingest.start())

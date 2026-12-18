@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Check, X, RefreshCw } from "lucide-react";
+import { Eye, EyeOff, Check, X, RefreshCw, Loader2, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "components/ui/button";
 import { Input } from "components/ui/input";
 import { Label } from "components/ui/label";
@@ -73,6 +73,126 @@ function CodeInput({ code, setCode, error }) {
   );
 }
 
+// Reference-data ingestion progress (post-password phase of /setup). Renders
+// one card per step with its stage chips (download/fetch/parsing/mapping/
+// creating) driven entirely by the backend state.
+function IngestProgress({ state, t, onContinue, onRetry }) {
+  const steps = state?.steps || [];
+  const done = !!state?.done;
+  const error = state?.error;
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+        {t("setup.ingest.title")}
+      </h1>
+      <p className="text-sm text-gray-500 mt-2">{t("setup.ingest.subtitle")}</p>
+      {!done && (
+        <p className="text-xs text-gray-400 mt-1">{t("setup.ingest.eta")}</p>
+      )}
+
+      {!done && (
+        <div className="mt-5 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
+          <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
+          <p className="text-xs text-amber-700">{t("setup.ingest.warning")}</p>
+        </div>
+      )}
+
+      <div className="mt-6 space-y-3">
+        {steps.map((step) => {
+          const isRunning = step.status === "running";
+          const isDone = step.status === "done";
+          const isErr = step.status === "error";
+          const stagesDone = step.stages_done || [];
+          return (
+            <div key={step.key} className="rounded-xl border border-gray-100 p-4">
+              <div className="flex items-center gap-2.5">
+                {isDone ? (
+                  <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
+                ) : isErr ? (
+                  <AlertTriangle className="h-5 w-5 text-red-500 shrink-0" />
+                ) : isRunning ? (
+                  <Loader2 className="h-5 w-5 text-blue-600 animate-spin shrink-0" />
+                ) : (
+                  <div className="h-5 w-5 rounded-full border-2 border-gray-200 shrink-0" />
+                )}
+                <span
+                  className={`text-sm font-semibold ${
+                    isDone
+                      ? "text-gray-900"
+                      : isErr
+                      ? "text-red-600"
+                      : isRunning
+                      ? "text-gray-900"
+                      : "text-gray-400"
+                  }`}
+                >
+                  {t(`setup.ingest.step.${step.key}`)}
+                </span>
+              </div>
+
+              {(isRunning || isDone) && (step.stages || []).length > 0 && (
+                <div className="mt-2.5 ml-7 flex flex-wrap gap-x-3 gap-y-1">
+                  {step.stages.map((stg) => {
+                    const stageDone = isDone || stagesDone.includes(stg);
+                    const stageActive = step.stage === stg;
+                    return (
+                      <span
+                        key={stg}
+                        className={`inline-flex items-center gap-1 text-[11px] ${
+                          stageActive
+                            ? "text-blue-600 font-medium"
+                            : stageDone
+                            ? "text-emerald-500"
+                            : "text-gray-300"
+                        }`}
+                      >
+                        {stageActive ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : stageDone ? (
+                          <Check className="h-3 w-3" />
+                        ) : (
+                          <span className="h-3 w-3 inline-block" />
+                        )}
+                        {t(`setup.ingest.stage.${stg}`)}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
+              {isErr && step.error && (
+                <p className="mt-2 ml-7 text-xs text-red-500 break-words">{step.error}</p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {error && !done && (
+        <div className="mt-5">
+          <p className="text-sm text-red-600">{t("setup.ingest.error")}</p>
+          <Button type="button" className="mt-3 w-full" size="lg" onClick={onRetry}>
+            {t("setup.ingest.retry")}
+          </Button>
+        </div>
+      )}
+
+      {done && (
+        <div className="mt-6">
+          <div className="flex items-center gap-2 text-sm text-emerald-600">
+            <CheckCircle2 className="h-4 w-4" />
+            {t("setup.ingest.done")}
+          </div>
+          <Button type="button" className="mt-4 w-full" size="lg" onClick={onContinue}>
+            {t("setup.ingest.continue")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Setup({ onCompleted }) {
   const navigate = useNavigate();
   const { loginUser } = useAuth();
@@ -86,6 +206,7 @@ export default function Setup({ onCompleted }) {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const [qr, setQr] = useState("");
+  const [adminEmail, setAdminEmail] = useState("");
   const [qrLoading, setQrLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   // Password-policy checks returned by the API (null until the first blur of the
@@ -94,6 +215,11 @@ export default function Setup({ onCompleted }) {
   const [policyChecks, setPolicyChecks] = useState(null);
   // Per-field errors: { setup_token|new_password|confirm_password|mfa_code|general: [msg,...] }
   const [fieldErrors, setFieldErrors] = useState({});
+
+  // Phase: "form" (set password + MFA) -> "ingest" (reference-data import).
+  const [phase, setPhase] = useState("form");
+  const [ingest, setIngest] = useState(null);
+  const ingestTimer = useRef(null);
 
   const hasErr = (field) => !!fieldErrors[field]?.length;
   const borderCls = (field) =>
@@ -120,7 +246,10 @@ export default function Setup({ onCompleted }) {
   const loadQr = useCallback(() => {
     setQrLoading(true);
     api.get("/api/setup/")
-      .then((res) => setQr(res.data?.otp_qr || ""))
+      .then((res) => {
+        setQr(res.data?.otp_qr || "");
+        setAdminEmail(res.data?.email || "");
+      })
       .catch((err) => {
         // Setup already completed (or no admin) -> leave the first-boot flow.
         if (err.response?.status === 403) navigate("/login", { replace: true });
@@ -147,6 +276,57 @@ export default function Setup({ onCompleted }) {
         // Otherwise keep the previously shown checks.
       });
   }, [newPassword, navigate]);
+
+  // Kick off the reference-data ingestion and poll its progress until it is no
+  // longer running. Safe to call again to retry after an error (the backend
+  // re-runs idempotently and keeps progress).
+  const runIngest = useCallback(() => {
+    clearTimeout(ingestTimer.current);
+    const poll = () => {
+      api.get("/api/setup/ingest/")
+        .then((r) => {
+          setIngest(r.data);
+          if (r.data?.running) ingestTimer.current = setTimeout(poll, 1200);
+        })
+        .catch(() => {
+          ingestTimer.current = setTimeout(poll, 2000);
+        });
+    };
+    api.post("/api/setup/ingest/")
+      .then((r) => {
+        setIngest(r.data);
+        if (r.data?.running) ingestTimer.current = setTimeout(poll, 1200);
+      })
+      .catch(() => {
+        ingestTimer.current = setTimeout(poll, 2000);
+      });
+  }, []);
+
+  // Start ingestion when we enter the ingest phase; clean up the poll timer.
+  useEffect(() => {
+    if (phase !== "ingest") return undefined;
+    runIngest();
+    return () => clearTimeout(ingestTimer.current);
+  }, [phase, runIngest]);
+
+  // Warn the operator if they try to leave while the import is still running.
+  useEffect(() => {
+    if (phase !== "ingest") return undefined;
+    const handler = (e) => {
+      if (ingest && !ingest.done) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [phase, ingest]);
+
+  // Leave the first-boot flow once everything is imported.
+  const finishSetup = useCallback(() => {
+    if (onCompleted) onCompleted();
+    navigate("/dashboard", { replace: true });
+  }, [onCompleted, navigate]);
 
   // Policy rules come from the API; the "passwords match" rule is client-side
   // (it compares two fields) and updates live.
@@ -186,12 +366,14 @@ export default function Setup({ onCompleted }) {
         confirm_password: confirmPassword,
         mfa_code: code,
       });
-      // Flip the app out of first-boot mode, then sign in.
-      if (onCompleted) onCompleted();
+      // Sign in (needed for the authenticated ingestion calls), but stay on the
+      // first-boot flow: move to the reference-data import phase. We only leave
+      // first-boot mode (onCompleted) once the import finishes, so this screen
+      // stays mounted meanwhile.
       if (res.data?.user && res.data?.token) {
         await loginUser(res.data.user, res.data.token);
       }
-      navigate("/dashboard", { replace: true });
+      setPhase("ingest");
     } catch (err) {
       const data = err.response?.data || {};
       const detail = data.detail;
@@ -226,10 +408,25 @@ export default function Setup({ onCompleted }) {
       {/* Right form panel. */}
       <div className="flex-1 flex items-center justify-center px-6 py-10 overflow-y-auto">
         <div className="w-full max-w-[440px] -translate-y-5 animate-fade-in">
+          {phase === "ingest" ? (
+            <IngestProgress
+              state={ingest}
+              t={t}
+              onContinue={finishSetup}
+              onRetry={runIngest}
+            />
+          ) : (
+          <>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">
             {t("setup.title")}
           </h1>
           <p className="text-sm text-gray-500 mt-2">{t("setup.subtitle")}</p>
+          {adminEmail && (
+            <p className="text-sm text-gray-500 mt-1">
+              {t("setup.adminAccount")}{" "}
+              <span className="font-semibold text-blue-600">{adminEmail}</span>
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-5 mt-8">
             {/* Setup token */}
@@ -367,6 +564,8 @@ export default function Setup({ onCompleted }) {
               {t("setup.submit")}
             </Button>
           </form>
+          </>
+          )}
         </div>
       </div>
     </div>

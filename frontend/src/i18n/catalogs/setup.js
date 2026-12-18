@@ -3,6 +3,7 @@
 const setup = {
   en: {
     "setup.title": "Set initial password",
+    "setup.adminAccount": "Administrator account:",
     "setup.subtitle":
       "First boot: set the administrator password and enrol MFA to finish setting up.",
     "setup.tokenLabel": "Setup token",
@@ -29,9 +30,30 @@ const setup = {
     "setup.check.lower": "Lowercase letter",
     "setup.check.special": "Special character",
     "setup.check.match": "Passwords match",
+    "setup.ingest.title": "Setting up reference data",
+    "setup.ingest.subtitle":
+      "Importing the MITRE ATT&CK and OWASP data to finish the installation.",
+    "setup.ingest.eta": "This procedure takes about 5 minutes on average.",
+    "setup.ingest.warning":
+      "Do not close this tab — closing it now may corrupt the initial installation.",
+    "setup.ingest.step.mitre_enterprise": "MITRE ATT&CK — Enterprise",
+    "setup.ingest.step.mitre_ics": "MITRE ATT&CK — ICS",
+    "setup.ingest.step.owasp": "OWASP Top 10",
+    "setup.ingest.step.owasp_tests": "OWASP Testing Guides",
+    "setup.ingest.stage.download": "Downloading",
+    "setup.ingest.stage.fetch": "Fetching",
+    "setup.ingest.stage.parsing": "Parsing",
+    "setup.ingest.stage.mapping": "Mapping",
+    "setup.ingest.stage.creating": "Creating",
+    "setup.ingest.done": "All reference data was imported.",
+    "setup.ingest.continue": "Go to dashboard",
+    "setup.ingest.error":
+      "The ingestion failed. You can retry — progress is kept.",
+    "setup.ingest.retry": "Retry",
   },
   "pt-br": {
     "setup.title": "Definir senha inicial",
+    "setup.adminAccount": "Conta de administrador:",
     "setup.subtitle":
       "Primeiro acesso: defina a senha do administrador e configure o MFA para concluir a instalação.",
     "setup.tokenLabel": "Setup token",
@@ -58,6 +80,26 @@ const setup = {
     "setup.check.lower": "Letra minúscula",
     "setup.check.special": "Caractere especial",
     "setup.check.match": "Senhas coincidem",
+    "setup.ingest.title": "Configurando dados de referência",
+    "setup.ingest.subtitle":
+      "Importando os dados do MITRE ATT&CK e OWASP para concluir a instalação.",
+    "setup.ingest.eta": "Este procedimento leva em média 5 minutos.",
+    "setup.ingest.warning":
+      "Não feche esta aba — fechar agora pode corromper a instalação inicial.",
+    "setup.ingest.step.mitre_enterprise": "MITRE ATT&CK — Enterprise",
+    "setup.ingest.step.mitre_ics": "MITRE ATT&CK — ICS",
+    "setup.ingest.step.owasp": "OWASP Top 10",
+    "setup.ingest.step.owasp_tests": "OWASP Testing Guides",
+    "setup.ingest.stage.download": "Baixando",
+    "setup.ingest.stage.fetch": "Obtendo",
+    "setup.ingest.stage.parsing": "Processando",
+    "setup.ingest.stage.mapping": "Mapeando",
+    "setup.ingest.stage.creating": "Criando",
+    "setup.ingest.done": "Todos os dados de referência foram importados.",
+    "setup.ingest.continue": "Ir para o dashboard",
+    "setup.ingest.error":
+      "A ingestão falhou. Você pode tentar novamente — o progresso é mantido.",
+    "setup.ingest.retry": "Tentar novamente",
   },
 };
 
