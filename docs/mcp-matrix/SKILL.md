@@ -131,6 +131,40 @@ proof intact.
 
 ---
 
+## Dependencies — chain findings that build on each other
+
+Attacks are rarely isolated: a finding often only makes sense (or was only
+possible) **because an earlier one succeeded**. Whenever an activity depends on a
+prior activity to be valid or executable, **record that dependency** so the chain
+(and the kill-chain narrative in the report) is explicit.
+
+| Field | Type | How to fill it |
+|---|---|---|
+| `depends_on_ids` | list[UUID] | The ids of the **earlier activities** this one builds on. Set it on `activity_create` (or later with `activity_update`). |
+
+Typical chains to capture:
+
+- **Credential → access**: "Credenciais vazadas no GitHub" → "Login válido no
+  Keycloak com as credenciais vazadas" (the login depends on the leak).
+- **Access → escalation**: "Acesso inicial via Keycloak" → "Escalação de
+  privilégios a admin" (escalation depends on the initial access).
+- **Recon → exploit**: "Enumeração do endpoint `/api_gp`" → "IDOR em
+  `/api_gp/Users/get-user`" (the exploit depends on the enumeration).
+
+How to do it:
+
+1. Create (or locate) the **prerequisite** activity first and keep its id
+   (`activities_list` / the create response).
+2. When recording the dependent activity, pass `depends_on_ids: [<prereq id>, …]`.
+3. If you only realize the link afterwards, add it with `activity_update`.
+4. Only link a **real** prerequisite — do not chain activities just because they
+   ran in sequence; the dependency means *"this could not have happened without
+   that"*.
+
+If you are unsure whether two findings are truly dependent, **ask the user**.
+
+---
+
 ## Classification (per the test's framework)
 
 A test (pentest) has a **type** whose **framework(s)** decide how findings are
@@ -201,6 +235,7 @@ Always ask (do not guess) in these situations:
      origin, destination, tactical_position, start_datetime, end_datetime,
      classification (technique/tactic OR owasp_item/owasp_test_guide_ids),
      name/description/status/risk/recommendation — in the company's language
+     depends_on_ids → link any earlier finding this one builds on
 5. Attach evidence (code used + outputs + screenshots):
      activity_evidence_add_text (source_code / text / body_text / note)
      activity_evidence_upload (images/prints/binaries)
@@ -214,6 +249,7 @@ Always ask (do not guess) in these situations:
 - [ ] `tactical_position` set to the **current** position the user confirmed
 - [ ] `start_datetime` and `end_datetime` = the **exact** attack window (`end` > `start`)
 - [ ] Classified against the **test's framework** (MITRE technique/tactic *or* OWASP item/guides)
+- [ ] `depends_on_ids` set when the finding **relies on an earlier one** to be valid/executed
 - [ ] All text written in the **company's `report_language`**
 - [ ] Evidence attached: **code/commands used** *and* their **outputs/returns** (+ screenshots)
 - [ ] Verified via `activity_get` / `activity_evidences_list`
