@@ -101,6 +101,34 @@ Guidelines:
 - Record both sides: the **code/command you ran** *and* its **return/output**.
 - Keep raw outputs intact (don't trim JSON/stack traces); they are the proof.
 
+### Capture screenshots — don't rely on text alone
+
+Textual proof is necessary but not sufficient. **Actively take screenshots** of
+the visual state that proves the finding and upload them as evidence:
+
+- The **target site / web page / screen** before and after the attack (e.g. a
+  login page, an error, an exposed panel, a page returning data you should not
+  see).
+- The **tool / terminal UI** showing the request and response (proxy history,
+  Burp/ZAP, browser devtools, the response body).
+- Any **visual anomaly** that a log line cannot convey (rendered HTML, a modal, a
+  granted session, an admin view).
+
+How to do it:
+
+1. Capture the image — use whatever screenshot capability you have (browser
+   screenshot, desktop capture, or a saved image file). Save it as PNG/JPG.
+2. Base64-encode it and upload with `activity_evidence_upload`:
+   `file_base64`, `file_name` (e.g. `login_bypass_admin_panel.png`), and
+   `data: {name: "<clear description in the company's language>", file_type: "image"}`.
+3. Pair each screenshot with the text evidence (request/response) that produced
+   it, and name both consistently so the report reads as a sequence.
+
+Rule of thumb: **if a human reviewer would want to *see* it, screenshot it and
+upload it** — one or more screenshots per finding is the norm, not the exception.
+Redact secrets only where required by the engagement's rules; otherwise keep the
+proof intact.
+
 ---
 
 ## Classification (per the test's framework)
