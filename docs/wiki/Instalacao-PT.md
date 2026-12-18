@@ -49,8 +49,6 @@ Campos que você **precisa** rever:
 | `SECRET_KEY` | **Obrigatória.** Gere uma chave longa e aleatória e mantenha-a fixa. |
 | `POSTGRES_PASSWORD` | **Obrigatória.** Senha do banco, sem padrão versionado — a stack aborta com erro claro se ficar em branco. |
 | `COMPANY_NAME` | Marca exibida no sistema (login, relatórios, e-mails). |
-| `SUPERADMIN_EMAIL` | E-mail do super-admin criado no 1º boot. |
-| `SUPERADMIN_PASSWORD` | Opcional. Vazio = senha forte aleatória, impressa nos logs. |
 | `EMAIL_*` | SMTP para convites, redefinição de senha e notificações. |
 | `OIDC_*` | Opcional — login via SSO. |
 
@@ -66,17 +64,24 @@ docker compose up -d
 
 > Atualizar depois: `docker compose pull && docker compose up -d`.
 
-## 3. Usuário admin e MFA
+## 3. Configuração inicial (`/setup`) — senha e MFA
 
-O super-admin é criado **apenas no primeiro boot**. As credenciais, a URI de MFA
-e um **QR Code em ASCII** são impressos nos logs do backend:
+O super-admin (`admin@matrix`) é criado **no primeiro boot, sem senha e sem
+MFA**. Enquanto a senha não existir, o backend gera um **setup token** novo a
+cada boot (somente em memória — nunca gravado em disco) e o imprime nos logs:
 
 ```sh
-docker compose logs backend -f | grep -A 40 "SUPER ADMIN CRIADO"
+docker compose logs backend -f | grep "Setup token for the /setup page"
+# [auth] no admin password is set. Setup token for the /setup page: aZ09...<32 chars>
 ```
 
-Guarde a senha (aparece só uma vez), escaneie o QR Code num app TOTP (Google
-Authenticator, Aegis, 1Password…) e troque a senha no primeiro acesso.
+Abra o sistema — você é levado à tela **`/setup`** até concluir a configuração.
+Lá: cole o **setup token**, defina a **senha do admin**, **escaneie o QR Code**
+num app TOTP (Google Authenticator, Aegis, 1Password…), informe o **código de 6
+dígitos** e envie. Senha e MFA são salvos juntos e você é autenticado.
+
+> O setup token muda a cada reinício do backend e some assim que a senha é
+> definida; a partir daí a tela `/setup` e suas rotas de API ficam **negadas**.
 
 ## 4. Ingestão dos frameworks (MITRE / OWASP)
 
@@ -108,9 +113,9 @@ mkdir -p secmatrix && cd secmatrix
 BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
 curl -fsSLO "$BASE/docker-compose.yml"
 curl -fsSL  "$BASE/.env.example" -o .env
-nano .env                       # edite SECRET_KEY, COMPANY_NAME, SUPERADMIN_EMAIL, SMTP...
+nano .env                       # edite SECRET_KEY, COMPANY_NAME, SMTP...
 docker compose up -d
-docker compose logs backend -f | grep -A 40 "SUPER ADMIN CRIADO"   # senha + MFA
+docker compose logs backend -f | grep "Setup token for the /setup page"   # depois abra /setup
 docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
 docker compose exec backend python manage.py ingest_mitre_attack --domain ics
 docker compose exec backend python manage.py ingest_owasp

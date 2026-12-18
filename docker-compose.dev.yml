@@ -7,13 +7,18 @@ services:
       TZ: "America/Sao_Paulo"
       POSTGRES_USER: secmatrix
       # No default password shipped in the repo (issue #8): set POSTGRES_PASSWORD
-      # in .env. ${VAR:?msg} makes compose fail clearly when it is missing.
+      # in .env. ${VAR:?msg} makes `docker compose up` fail immediately (before
+      # any container starts) when it is unset OR empty.
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set; define it in .env}"
       POSTGRES_DB: secmatrix
     volumes:
       - ./secmatrix_data/postgres_db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U secmatrix -d secmatrix"]
+      # Defense-in-depth: besides the compose-level guard above, treat the DB as
+      # unhealthy when the password is empty, so `backend` (depends_on healthy)
+      # never starts against an unprotected database. $$ is a literal $ for the
+      # container shell to expand POSTGRES_PASSWORD from its own environment.
+      test: ["CMD-SHELL", "test -n \"$$POSTGRES_PASSWORD\" && pg_isready -U secmatrix -d secmatrix"]
       interval: 5s
       timeout: 5s
       retries: 10

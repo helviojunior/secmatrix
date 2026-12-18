@@ -4,10 +4,26 @@ import logging
 import random
 import signal
 import string
+import warnings
+from contextlib import contextmanager
 from pathlib import Path
 from django.conf import settings
 
 log = logging.getLogger(__name__)
+
+
+@contextmanager
+def _suppress_appinit_db_warning():
+    """Silence Django's "Accessing the database during app initialization is
+    discouraged" RuntimeWarning for the startup tasks that query the DB on
+    purpose from AppConfig.ready() (default report theme, setup token)."""
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message="Accessing the database during app initialization is discouraged.",
+            category=RuntimeWarning,
+        )
+        yield
 
 # Flag de módulo para evitar execuções repetidas no mesmo processo
 _ALREADY_RAN = False
@@ -18,6 +34,10 @@ _SKIP_COMMANDS = {
     "check", "shell", "dbshell", "inspectdb", "flush",
     "createsuperuser", "changepassword", "compilemessages",
     "makemessages", "squashmigrations", "test", "sendtestemail",
+    # Roda no entrypoint antes do uwsgi; sem isto, on_startup gera e imprime um
+    # setup token NESTE processo efêmero (que morre em seguida), além do token
+    # real do worker — confundindo o operador com dois tokens, só um válido.
+    "ensure_superadmin",
 }
 
 
@@ -69,8 +89,15 @@ def on_startup():
         # Descobre automaticamente os endpoints OIDC do Azure AD (uma vez)
         bootstrap_oidc_from_azure()
 
-        # Garante um tema de relatório padrão ('Default') com os padrões do sistema
-        ensure_default_report_theme()
+        # As tarefas abaixo acessam o banco de propósito a partir do
+        # AppConfig.ready(); silenciamos o aviso consultivo do Django sobre isso.
+        with _suppress_appinit_db_warning():
+            # Garante um tema de relatório padrão ('Default') com os padrões do sistema
+            ensure_default_report_theme()
+
+            # Enquanto o admin não tiver senha, gera (só em memória) um token de
+            # setup novo a cada boot e o imprime no log para o operador.
+            announce_setup_token()
 
         log.info("Startup ok.")
     except Exception:
@@ -111,6 +138,19 @@ def ensure_default_report_theme():
             log.warning("Report theme table unavailable; skipping default theme creation.")
     except Exception:
         log.exception("Failed to ensure the default report theme.")
+
+
+def announce_setup_token():
+    """Delegate to the setup-token service (guards against an un-migrated DB)."""
+    try:
+        from django.db.utils import OperationalError, ProgrammingError
+        from secmatrix.services.setup_token import maybe_announce_setup_token
+        try:
+            maybe_announce_setup_token()
+        except (OperationalError, ProgrammingError):
+            log.warning("User table unavailable; skipping setup-token announcement.")
+    except Exception:
+        log.exception("Failed to announce the setup token.")
 
 
 def bootstrap_oidc_from_azure():

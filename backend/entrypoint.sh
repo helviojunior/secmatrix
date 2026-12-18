@@ -6,7 +6,13 @@ set -e
 # no host — e então dropa para o usuário 'app' via gosu. A aplicação (uwsgi,
 # migrações, geração de relatórios) roda toda como não-root.
 if [ "$(id -u)" = "0" ]; then
-    chown -R app:app /app/data 2>/dev/null || true
+    # NUNCA tocar em postgres_db: o Postgres roda com UID próprio (70) e é dono
+    # desse diretório. Um `chown -R` recursivo incluindo-o quebra o banco com
+    # "could not open file ... Permission denied" (o backend e o Postgres
+    # compartilham a árvore secmatrix_data, mas com usuários diferentes).
+    chown app:app /app/data 2>/dev/null || true
+    find /app/data -mindepth 1 -maxdepth 1 ! -name postgres_db \
+        -exec chown -R app:app {} + 2>/dev/null || true
     exec gosu app "$0" "$@"
 fi
 

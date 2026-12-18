@@ -127,11 +127,12 @@ docker compose up -d --build
 ```
 
 - Web UI: `https://localhost:10443` (self-signed TLS is generated on first run)
-- The initial **super-admin** credentials, MFA URI and an ASCII QR code are
-  printed to the backend logs on first start:
+- The initial **super-admin** (`admin@matrix`) is created with **no password**.
+  Finish setup on the **`/setup`** screen using the per-boot **setup token**
+  printed to the backend logs (in memory only; a new one on each boot):
 
 ```bash
-docker compose logs backend -f | grep -A 40 "SUPER ADMIN CRIADO"
+docker compose logs backend -f | grep "Setup token for the /setup page"
 ```
 
 Then ingest the reference frameworks (one-time):

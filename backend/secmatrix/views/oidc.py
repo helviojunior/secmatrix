@@ -403,16 +403,21 @@ class AuthConfigView(APIView):
             'oidc_login_url': serializers.CharField(),
             'default_language': serializers.CharField(),
             'supported_languages': serializers.ListField(child=serializers.CharField()),
+            'setup_completed': serializers.BooleanField(),
         })},
     )
     def get(self, request):
         from secmatrix.i18n import SUPPORTED_LANGUAGES, system_default_language
+        from secmatrix.services.setup_token import setup_completed
 
         enabled = _enabled()
         return Response({
             'oidc_enabled': enabled,
             'oidc_is_microsoft': enabled and _is_microsoft_provider(),
             'oidc_login_url': reverse('secmatrix:oidc_login') if enabled else '',
+            # First-boot gate: while the super-admin has no password the SPA
+            # routes everything to /setup (see frontend App.js).
+            'setup_completed': setup_completed(),
             # Último degrau da detecção de idioma da tela de login (cookie ->
             # país -> navegador -> este). Configurável por deploy, então o
             # frontend não pode assumir nada no código.

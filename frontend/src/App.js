@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "contexts/AuthContext";
 import { UiSettingsProvider } from "contexts/UiSettingsContext";
 import { I18nProvider } from "i18n";
 import AppLayout from "components/layout/AppLayout";
 import Login from "pages/Login";
+import Setup from "pages/Setup";
+import BootStatus from "pages/BootStatus";
 import OidcCallback from "pages/OidcCallback";
 import Dashboard from "pages/Dashboard";
 import Companies from "pages/admin/Companies";
@@ -41,6 +43,7 @@ import ApiDocs from "pages/admin/ApiDocs";
 import McpDocs from "pages/admin/McpDocs";
 import Profile from "pages/Profile";
 import SessionExpiredModal from "components/SessionExpiredModal";
+import api from "lib/api";
 import "./App.css";
 
 // The document editor pulls in the rich-text engine, so it is only loaded when
@@ -51,6 +54,15 @@ const EvidenceEditorPage = React.lazy(() =>
 
 function App() {
   const [darkMode, setDarkMode] = useState(true);
+  // Boot gate. The app cannot route until the first /api/auth/config/ succeeds:
+  //   'loading' -> first call in flight
+  //   'error'   -> call failed (backend starting / 502): show a status box and
+  //                keep retrying, instead of falling through to the login screen
+  //   'ready'   -> config loaded; `setupCompleted` is meaningful
+  const [bootState, setBootState] = useState("loading");
+  // false = the super-admin has no password yet (route everything to /setup).
+  const [setupCompleted, setSetupCompleted] = useState(true);
+  const retryTimer = useRef(null);
 
   useEffect(() => {
     if (darkMode) {
@@ -59,6 +71,31 @@ function App() {
       document.documentElement.classList.remove("dark");
     }
   }, [darkMode]);
+
+  const loadConfig = useCallback(() => {
+    if (retryTimer.current) {
+      clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
+    return api.get("/api/auth/config/")
+      .then((res) => {
+        setSetupCompleted(res.data?.setup_completed !== false);
+        setBootState("ready");
+      })
+      .catch(() => {
+        // Backend unreachable / 5xx (e.g. still starting). Show the status box
+        // and retry automatically so it recovers on its own.
+        setBootState("error");
+        retryTimer.current = setTimeout(loadConfig, 5000);
+      });
+  }, []);
+
+  useEffect(() => {
+    loadConfig();
+    return () => {
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+    };
+  }, [loadConfig]);
 
   return (
     <div className="App">
@@ -70,6 +107,14 @@ function App() {
           <UiSettingsProvider>
           <SessionExpiredModal />
           <React.Suspense fallback={null}>
+          {bootState !== "ready" ? (
+          <BootStatus variant={bootState} onRetry={loadConfig} />
+          ) : setupCompleted === false ? (
+          <Routes>
+            <Route path="/setup" element={<Setup onCompleted={() => setSetupCompleted(true)} />} />
+            <Route path="*" element={<Navigate to="/setup" replace />} />
+          </Routes>
+          ) : (
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/sso/callback" element={<OidcCallback />} />
@@ -126,6 +171,7 @@ function App() {
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
+          )}
           </React.Suspense>
           </UiSettingsProvider>
         </AuthProvider>

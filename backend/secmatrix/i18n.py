@@ -40,6 +40,20 @@ CATALOGS = {
         'auth.invalidMfaCode': 'Invalid verification code.',
         'auth.emailRequired': 'E-mail is required.',
 
+        # Setup inicial do super-admin (primeiro boot)
+        'setup.alreadyCompleted': 'Initial setup has already been completed.',
+        'setup.noAdmin': 'No administrator account to set up.',
+        'setup.invalidToken': 'Invalid setup token.',
+        'setup.mfaExpired': 'The MFA secret expired. Reload the page and scan the QR code again.',
+        'setup.passwordsDontMatch': 'The passwords do not match.',
+        'setup.invalidMfaCode': 'Invalid verification code.',
+        'setup.check.minLength': 'At least {min} characters',
+        'setup.check.upper': 'Uppercase letter',
+        'setup.check.lower': 'Lowercase letter',
+        'setup.check.special': 'Special character',
+        'setup.check.noBlacklist': 'No forbidden words',
+        'setup.check.hasBlacklist': 'Must not contain "{word}"',
+
         # Troca de senha
         'password.changeFailed': 'Could not change the password.',
         'password.mismatch': 'The passwords do not match.',
@@ -255,6 +269,19 @@ CATALOGS = {
         'auth.wrongPassword': 'Senha incorreta.',
         'auth.invalidMfaCode': 'Código de verificação inválido.',
         'auth.emailRequired': 'E-mail é obrigatório.',
+
+        'setup.alreadyCompleted': 'A configuração inicial já foi concluída.',
+        'setup.noAdmin': 'Não há conta de administrador para configurar.',
+        'setup.invalidToken': 'Token de setup inválido.',
+        'setup.mfaExpired': 'O segredo MFA expirou. Recarregue a página e escaneie o QR code novamente.',
+        'setup.passwordsDontMatch': 'As senhas não coincidem.',
+        'setup.invalidMfaCode': 'Código de verificação inválido.',
+        'setup.check.minLength': 'Mínimo {min} caracteres',
+        'setup.check.upper': 'Letra maiúscula',
+        'setup.check.lower': 'Letra minúscula',
+        'setup.check.special': 'Caractere especial',
+        'setup.check.noBlacklist': 'Sem palavras proibidas',
+        'setup.check.hasBlacklist': 'Não pode conter "{word}"',
 
         'password.changeFailed': 'Não foi possível alterar a senha.',
         'password.mismatch': 'As senhas não conferem.',

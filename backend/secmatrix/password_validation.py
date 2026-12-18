@@ -45,6 +45,64 @@ def get_effective_policy(user):
     }
 
 
+def password_checks(password, policy):
+    """
+    Evaluate ``password`` against ``policy`` as a list of individual checks.
+
+    Returns a list of ``{"key", "ok", "params"}`` dicts — one per *active* rule
+    (optional rules the policy does not require are omitted) — so the UI can
+    render a live requirements checklist straight from the real effective policy
+    instead of hard-coding the rules. ``key`` is an i18n key under
+    ``setup.check.*``; ``params`` carries any interpolation values (e.g. the
+    minimum length). This is the single source of truth shared with
+    :func:`validate_password` below.
+    """
+    checks = [{
+        'key': 'setup.check.minLength',
+        'ok': len(password) >= policy['min_length'],
+        'params': {'min': policy['min_length']},
+    }]
+
+    if policy['require_uppercase']:
+        checks.append({
+            'key': 'setup.check.upper',
+            'ok': bool(re.search(r'[A-Z]', password)),
+            'params': {},
+        })
+    if policy['require_lowercase']:
+        checks.append({
+            'key': 'setup.check.lower',
+            'ok': bool(re.search(r'[a-z]', password)),
+            'params': {},
+        })
+    if policy['require_special_char']:
+        checks.append({
+            'key': 'setup.check.special',
+            'ok': bool(re.search(r'[^a-zA-Z0-9]', password)),
+            'params': {},
+        })
+
+    blacklist = [w for w in policy['blacklist_words'] if w]
+    if blacklist:
+        password_lower = password.lower()
+        matched = [w for w in blacklist if w in password_lower]
+        if matched:
+            # Name the offending term(s) so the user knows what to remove.
+            checks.append({
+                'key': 'setup.check.hasBlacklist',
+                'ok': False,
+                'params': {'word': '", "'.join(matched)},
+            })
+        else:
+            checks.append({
+                'key': 'setup.check.noBlacklist',
+                'ok': True,
+                'params': {},
+            })
+
+    return checks
+
+
 def validate_password(password, policy):
     """
     Validate a password against the given policy dict.

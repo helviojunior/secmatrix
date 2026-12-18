@@ -73,8 +73,6 @@ Campos que você **precisa** rever antes do primeiro boot:
 | `SECRET_KEY`         | **Obrigatória.** Gere uma chave longa e aleatória e **mantenha-a fixa** (trocar invalida sessões e tokens). |
 | `POSTGRES_PASSWORD`  | **Obrigatória.** Senha do banco — **sem padrão versionado**. Defina uma senha forte; a stack aborta com erro claro se ficar em branco. |
 | `COMPANY_NAME`       | Marca exibida em todo o sistema (login, relatórios, e-mails).            |
-| `SUPERADMIN_EMAIL`   | E-mail do super-admin criado no 1º boot. Padrão: `admin@example.com`.    |
-| `SUPERADMIN_PASSWORD`| Opcional. Se vazio, uma **senha forte aleatória é gerada** e impressa nos logs. |
 | `EMAIL_*`            | SMTP para convites, redefinição de senha e notificações.                |
 | `OIDC_*`             | Opcional — login via SSO (Azure AD/Entra, Keycloak, Google, etc.).       |
 | `CORS_ORIGINS`       | Origens permitidas (`*` libera todas).                                   |
@@ -99,46 +97,43 @@ docker compose up -d
 ```
 
 O backend aguarda o banco, aplica as migrações, coleta os estáticos e cria o
-super-admin inicial automaticamente.
+super-admin inicial automaticamente — **sem senha e sem MFA** (e-mail
+`admin@matrix`). A conta é finalizada na tela **`/setup`** do próprio sistema.
 
 ---
 
-## 3. Obter o usuário admin e o MFA
+## 3. Configuração inicial (tela `/setup`) — definir senha e MFA
 
-O super-admin é criado **apenas no primeiro boot** (quando ainda não existe
-nenhum administrador). As credenciais, a URI de MFA e um **QR Code em ASCII**
-são impressos **nos logs do backend** — veja-os com:
+No primeiro boot o super-admin (`admin@matrix`) nasce **sem senha**. Enquanto a
+senha não for definida, o backend gera um **setup token** novo a cada boot
+(somente em memória — nunca gravado em disco) e o imprime **nos logs**:
 
 ```sh
-docker compose logs backend -f | grep -A 40 "SUPER ADMIN CRIADO"
+docker compose logs backend -f | grep "Setup token for the /setup page"
 ```
 
 A saída é semelhante a:
 
 ```
-========================================================================
-  SecMatrix — SUPER ADMIN CRIADO (primeiro startup)
-========================================================================
-  Usuário (e-mail) : admin@example.com
-  Senha            : <senha-gerada-ou-a-sua>
-  MFA URI          : otpauth://totp/...
-========================================================================
-  Escaneie o QRCode abaixo no seu app de autenticação (MFA):
-
-  █▀▀▀▀▀█ ▀▄ █▀▄ █▀▀▀▀▀█
-  █ ███ █ ▀█▀▀▄ █ ███ █      (QR Code em ASCII)
-  ...
-========================================================================
+[auth] no admin password is set. Setup token for the /setup page: aZ09...<32 chars>
 ```
 
-1. **Guarde a senha** — esta mensagem só aparece uma vez, na criação da conta.
-2. Escaneie o QR Code com um app TOTP (Google Authenticator, Aegis, 1Password,
-   etc.) ou cadastre a `MFA URI` manualmente.
-3. Faça login e **troque a senha** no primeiro acesso.
+Então:
 
-> Se as credenciais forem perdidas, o comando **não** as reimprime (ele é no-op
-> quando já existe um admin). Recupere via "esqueci minha senha" (requer SMTP
-> configurado) ou crie/ajuste a conta por outro administrador.
+1. Abra o sistema no navegador. Enquanto o setup não estiver concluído, você é
+   levado automaticamente à tela **`/setup`**.
+2. Informe o **Setup token** copiado dos logs.
+3. Defina a **nova senha** do administrador (ela deve atender à política de
+   senhas).
+4. **Escaneie o QR Code** exibido na tela com um app TOTP (Google Authenticator,
+   Aegis, 1Password, etc.) e digite o **código de 6 dígitos**.
+5. Clique em **Definir senha e entrar** — senha e MFA são persistidos juntos e
+   você é autenticado.
+
+> O setup token muda a cada reinício do backend e deixa de existir assim que a
+> senha é definida. A tela `/setup` e suas rotas de API ficam **inertes**
+> (negadas) depois que a senha do admin existir. Se a senha for perdida depois,
+> recupere via "esqueci minha senha" (requer SMTP) ou por outro administrador.
 
 ---
 
@@ -282,9 +277,9 @@ mkdir -p secmatrix && cd secmatrix
 BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
 curl -fsSLO "$BASE/docker-compose.yml"
 curl -fsSL  "$BASE/.env.example" -o .env
-nano .env                       # edite SECRET_KEY, COMPANY_NAME, SUPERADMIN_EMAIL, SMTP...
+nano .env                       # edite SECRET_KEY, COMPANY_NAME, SMTP...
 docker compose up -d
-docker compose logs backend -f | grep -A 40 "SUPER ADMIN CRIADO"   # pegue a senha + MFA
+docker compose logs backend -f | grep "Setup token for the /setup page"   # depois abra /setup
 docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
 docker compose exec backend python manage.py ingest_mitre_attack --domain ics
 docker compose exec backend python manage.py ingest_owasp
@@ -301,7 +296,7 @@ docker compose exec backend python manage.py ingest_pptx /tmp/sample.pptx --name
 
 | Sintoma                                   | Causa provável / ação                                                                 |
 | ----------------------------------------- | ------------------------------------------------------------------------------------- |
-| Logs não mostram "SUPER ADMIN CRIADO"     | Já existia um admin (boot não-inicial), ou o backend ainda não subiu. Veja `docker compose logs backend`. |
+| Logs não mostram o "Setup token"          | A senha do admin já foi definida (setup concluído), ou o backend ainda não subiu. Veja `docker compose logs backend`. |
 | Ingestão do MITRE falha                   | Sem acesso à internet para baixar o STIX. Use `--file`/`--url`, ou libere a saída.    |
 | Importação de pacote de teste bloqueada   | Nenhum framework cadastrado. Rode a ingestão (passo 4) antes de importar.             |
 | Aviso de certificado no navegador         | Certificado autoassinado padrão. Instale um certificado próprio (passo 6).            |

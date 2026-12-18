@@ -49,8 +49,6 @@ Fields you **must** review:
 | `SECRET_KEY` | **Required.** Generate a long random key and keep it fixed. |
 | `POSTGRES_PASSWORD` | **Required.** Database password, no default shipped in the repo — the stack aborts with a clear error if left blank. |
 | `COMPANY_NAME` | Brand shown across the system (login, reports, emails). |
-| `SUPERADMIN_EMAIL` | Super-admin email created on first boot. |
-| `SUPERADMIN_PASSWORD` | Optional. Empty = a strong random password, printed to the logs. |
 | `EMAIL_*` | SMTP for invites, password reset and notifications. |
 | `OIDC_*` | Optional — SSO login. |
 
@@ -66,17 +64,26 @@ docker compose up -d
 
 > To upgrade later: `docker compose pull && docker compose up -d`.
 
-## 3. Admin user and MFA
+## 3. Initial setup (`/setup`) — password and MFA
 
-The super-admin is created **only on the first boot**. The credentials, the MFA
-URI and an **ASCII QR code** are printed to the backend logs:
+The super-admin (`admin@matrix`) is created **on the first boot with no password
+and no MFA**. While the password is unset, the backend mints a fresh **setup
+token** on every boot (in memory only — never written to disk) and prints it to
+the logs:
 
 ```sh
-docker compose logs backend -f | grep -A 40 "SUPER ADMIN CRIADO"
+docker compose logs backend -f | grep "Setup token for the /setup page"
+# [auth] no admin password is set. Setup token for the /setup page: aZ09...<32 chars>
 ```
 
-Save the password (shown only once), scan the QR code in a TOTP app (Google
-Authenticator, Aegis, 1Password…) and change the password on first login.
+Open the app — you are sent to the **`/setup`** screen until setup is done.
+There: paste the **setup token**, choose the **admin password**, **scan the QR
+code** in a TOTP app (Google Authenticator, Aegis, 1Password…), enter the
+**6-digit code**, and submit. Password and MFA are saved together and you are
+signed in.
+
+> The setup token changes on every backend restart and disappears once the
+> password is set; from then on `/setup` and its API routes are **denied**.
 
 ## 4. Framework ingestion (MITRE / OWASP)
 
@@ -108,9 +115,9 @@ mkdir -p secmatrix && cd secmatrix
 BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
 curl -fsSLO "$BASE/docker-compose.yml"
 curl -fsSL  "$BASE/.env.example" -o .env
-nano .env                       # edit SECRET_KEY, COMPANY_NAME, SUPERADMIN_EMAIL, SMTP...
+nano .env                       # edit SECRET_KEY, COMPANY_NAME, SMTP...
 docker compose up -d
-docker compose logs backend -f | grep -A 40 "SUPER ADMIN CRIADO"   # password + MFA
+docker compose logs backend -f | grep "Setup token for the /setup page"   # then open /setup
 docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
 docker compose exec backend python manage.py ingest_mitre_attack --domain ics
 docker compose exec backend python manage.py ingest_owasp
