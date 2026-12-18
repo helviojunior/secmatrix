@@ -119,6 +119,38 @@ expires, just repeat the exchange.
 
 ---
 
+## Step 4 — Install the agent skill (recommended)
+
+Connecting the MCP only gives the agent the **tools**. It still needs to know
+**what to record and in what shape** — origin/destination, tactical position, the
+exact attack window, framework classification, evidence **with screenshots**,
+dependencies between findings, and the company's report language.
+
+SecMatrix ships a ready-made **skill** for exactly that, in the repository folder
+**[`docs/mcp-matrix/`](https://github.com/helviojunior/secmatrix/tree/main/docs/mcp-matrix)**:
+
+- `docs/mcp-matrix/SKILL.md` — the instructions for the agent.
+- `docs/mcp-matrix/scripts/` — runnable Python examples (a minimal client + two
+  end-to-end flows).
+
+Install it by copying that whole folder (keep the `mcp-matrix/` name) into the
+agent's skills directory:
+
+```sh
+# Claude Code — project-local
+cp -r docs/mcp-matrix .claude/skills/mcp-matrix
+
+# Claude Code — user-global
+cp -r docs/mcp-matrix ~/.claude/skills/mcp-matrix
+```
+
+For other agents (Claude Desktop, ChatGPT, Cursor…), create a skill or
+instruction entry from `SKILL.md` following that client's own mechanism, and
+bundle the `scripts/` folder alongside it. With the skill installed, the agent
+registers findings consistently and correctly instead of guessing.
+
+---
+
 ## Permissions and what MCP exposes
 
 - The agent **inherits the token owner's permissions**: it cannot see or do

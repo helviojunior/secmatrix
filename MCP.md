@@ -177,6 +177,36 @@ curl -s https://<host>/mcp/token \
 Create/revoke PATs under **Perfil → Tokens de acesso**. Pick **write** to allow
 changes, **read** for read-only.
 
+### Agent skill — teach the AI how to use the MCP
+
+Connecting the MCP only gives the agent the *tools*; it does not tell it **what to
+record and in what shape**. Install the ready-made **skill** that ships in this
+repo so the agent records findings correctly (origin/destination, tactical
+position, exact attack window, framework classification, evidence + screenshots,
+dependencies, and the company's report language).
+
+The skill lives in **[`docs/mcp-matrix/`](docs/mcp-matrix/)**:
+
+- `docs/mcp-matrix/SKILL.md` — the instructions (with `name`/`description`
+  frontmatter).
+- `docs/mcp-matrix/scripts/` — runnable Python examples (a minimal client + two
+  end-to-end flows) and their `README.md`.
+
+Install it into the agent by copying that directory into the agent's skills
+folder, keeping the `mcp-matrix/` name:
+
+```sh
+# Claude Code (project-local)
+cp -r docs/mcp-matrix .claude/skills/mcp-matrix
+
+# Claude Code (user-global)
+cp -r docs/mcp-matrix ~/.claude/skills/mcp-matrix
+```
+
+For other agents, create a skill/instruction entry from `SKILL.md` (and bundle the
+`scripts/` folder) following that agent's own skills mechanism. The skill is
+self-contained and points back to this file for the full tool catalogue.
+
 ---
 
 ## 5. Code map

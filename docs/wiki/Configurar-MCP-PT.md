@@ -119,6 +119,38 @@ Quando o token expirar, basta repetir a troca.
 
 ---
 
+## Passo 4 — Instalar a skill do agente (recomendado)
+
+Conectar o MCP apenas dá ao agente as **ferramentas**. Ele ainda precisa saber
+**o que registrar e em que formato** — origem/destino, posição tática, a janela
+exata do ataque, a classificação no framework, evidências **com screenshots**,
+dependências entre os achados e a linguagem de relatório da empresa.
+
+O SecMatrix já traz uma **skill** pronta para isso, na pasta do repositório
+**[`docs/mcp-matrix/`](https://github.com/helviojunior/secmatrix/tree/main/docs/mcp-matrix)**:
+
+- `docs/mcp-matrix/SKILL.md` — as instruções para o agente.
+- `docs/mcp-matrix/scripts/` — exemplos executáveis em Python (um cliente mínimo
+  + dois fluxos ponta a ponta).
+
+Instale copiando a pasta inteira (mantendo o nome `mcp-matrix/`) para o diretório
+de skills do agente:
+
+```sh
+# Claude Code — no projeto
+cp -r docs/mcp-matrix .claude/skills/mcp-matrix
+
+# Claude Code — global do usuário
+cp -r docs/mcp-matrix ~/.claude/skills/mcp-matrix
+```
+
+Para outros agentes (Claude Desktop, ChatGPT, Cursor…), crie uma skill ou entrada
+de instruções a partir do `SKILL.md` conforme o mecanismo do próprio cliente, e
+inclua a pasta `scripts/` junto. Com a skill instalada, o agente registra os
+achados de forma consistente e correta, sem adivinhar.
+
+---
+
 ## Permissões e o que o MCP expõe
 
 - O agente **herda as permissões do dono do token**: não vê nem faz nada que o
