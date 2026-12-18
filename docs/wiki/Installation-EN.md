@@ -33,7 +33,7 @@ current directory and does everything automatically:
 
 ```sh
 mkdir -p secmatrix && cd secmatrix
-wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
 ```
 
 **Windows (PowerShell):**
@@ -171,7 +171,7 @@ drop `tls.cer` + `tls.key` into `secmatrix_data/tls/` and run
 
 ```sh
 mkdir -p secmatrix && cd secmatrix
-wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
 # The script brings the stack up and prints the setup token + the /setup URL.
 # Open /setup: paste the token, set password + MFA. Framework ingestion runs
 # automatically at the end (~5 min — don't close the tab).

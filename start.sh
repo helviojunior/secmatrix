@@ -2,7 +2,7 @@
 # SecMatrix start script (Linux / macOS)
 #
 # One-line install (downloads everything into the current directory):
-#   wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
 #
 # Or run it locally:
 #   ./start.sh                 bring the stack up (docker compose up -d)

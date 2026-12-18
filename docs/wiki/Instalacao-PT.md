@@ -34,7 +34,7 @@ trabalha no diretório atual e faz tudo automaticamente:
 
 ```sh
 mkdir -p secmatrix && cd secmatrix
-wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
 ```
 
 **Windows (PowerShell):**
@@ -170,7 +170,7 @@ próprio, coloque `tls.cer` + `tls.key` em `secmatrix_data/tls/` e rode
 
 ```sh
 mkdir -p secmatrix && cd secmatrix
-wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
 # O script sobe a stack e exibe o setup token + a URL do /setup ao final.
 # Abra /setup: cole o token, defina senha + MFA. A ingestão dos frameworks
 # roda automaticamente ao final (~5 min — não feche a aba).

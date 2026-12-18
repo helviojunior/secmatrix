@@ -33,7 +33,7 @@ exibe o setup token ao final (veja [Instalação](Instalacao-PT)):
 
 ```bash
 mkdir -p secmatrix && cd secmatrix
-wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
 # Windows (PowerShell): irm https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.ps1 | iex
 # Depois abra /setup · https://localhost:10443
 ```
@@ -75,7 +75,7 @@ stack up and prints the setup token at the end (see [Installation](Installation-
 
 ```bash
 mkdir -p secmatrix && cd secmatrix
-wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
 # Windows (PowerShell): irm https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.ps1 | iex
 # Then open /setup · https://localhost:10443
 ```
