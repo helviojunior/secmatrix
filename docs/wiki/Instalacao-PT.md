@@ -17,9 +17,46 @@ carregados.
 - Uma porta livre para HTTPS (o padrão publicado é a **10443**).
 - Banco: **PostgreSQL** já vem embutido no Compose (SQLite **não** é suportado).
 
-## 1. Obter os arquivos de configuração
+## 1. Instalação rápida com os scripts `start.sh` / `start.ps1` (recomendado)
 
-A produção roda a partir das **imagens publicadas no Docker Hub**
+A forma mais simples de subir o SecMatrix é com o script de instalação. Ele
+trabalha no diretório atual e faz tudo automaticamente:
+
+1. baixa o `docker-compose.yml` e o `.env.example` do repositório (se ainda não
+   existirem);
+2. cria o `.env` a partir do exemplo;
+3. **gera automaticamente** os segredos obrigatórios (`SECRET_KEY` e
+   `POSTGRES_PASSWORD`) quando estiverem em branco;
+4. sobe a stack (`docker compose up -d`);
+5. aguarda e **exibe o setup token** e a URL do `/setup` ao final.
+
+**Linux / macOS:**
+
+```sh
+mkdir -p secmatrix && cd secmatrix
+wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+```
+
+**Windows (PowerShell):**
+
+```powershell
+mkdir secmatrix; cd secmatrix
+irm https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.ps1 | iex
+```
+
+> Já tem os arquivos no lugar? Rode `./start.sh` (ou `.\start.ps1`) diretamente.
+> Argumentos extras são repassados ao `docker compose up -d` (ex.: `./start.sh --build`).
+
+> **Antes de usar em produção**, revise o `.env` gerado (principalmente
+> `COMPANY_NAME` e as variáveis `EMAIL_*` de SMTP — veja a tabela na seção
+> **Instalação manual**) e reinicie com `docker compose up -d`.
+
+Com a stack no ar, siga para a **Configuração inicial (`/setup`)** (seção 3).
+
+## 2. Instalação manual (opcional)
+
+Se preferir controlar cada etapa (ou automatizar com outra ferramenta), faça
+manualmente. A produção roda a partir das **imagens publicadas no Docker Hub**
 (`m4v3r1ckbr/secmatrix-backend` e `m4v3r1ckbr/secmatrix-nginx`): **não é preciso
 clonar o repositório**, basta baixar o `docker-compose.yml` e o modelo de `.env`.
 
@@ -35,7 +72,7 @@ A stack tem três serviços: `secmatrix-postgres` (banco), `secmatrix-backend`
 `secmatrix-nginx` (frontend React + proxy HTTPS na porta `10443`). Tudo persiste
 em **`secmatrix_data/`**.
 
-## 2. Editar o `.env`
+Edite o `.env`:
 
 ```sh
 cp .env.example .env
@@ -129,6 +166,21 @@ próprio, coloque `tls.cer` + `tls.key` em `secmatrix_data/tls/` e rode
 
 ## Resumo rápido
 
+**Recomendado (script):**
+
+```sh
+mkdir -p secmatrix && cd secmatrix
+wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+# O script sobe a stack e exibe o setup token + a URL do /setup ao final.
+# Abra /setup: cole o token, defina senha + MFA. A ingestão dos frameworks
+# roda automaticamente ao final (~5 min — não feche a aba).
+# Acesse: https://SEU_SERVIDOR:10443
+```
+
+No Windows (PowerShell): `irm https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.ps1 | iex`
+
+**Manual (opcional):**
+
 ```sh
 mkdir -p secmatrix && cd secmatrix
 BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
@@ -137,9 +189,7 @@ curl -fsSL  "$BASE/.env.example" -o .env
 nano .env                       # edite SECRET_KEY, COMPANY_NAME, SMTP...
 docker compose up -d
 docker compose logs backend -f | grep "Setup token for the /setup page"   # depois abra /setup
-# Abra /setup: cole o token, defina senha + MFA. A ingestão dos frameworks
-# roda automaticamente ao final (~5 min — não feche a aba). Ingestão manual,
-# só se necessário (headless/reingestão):
+# Ingestão manual dos frameworks, só se necessário (headless/reingestão):
 #   docker compose exec backend python manage.py ingest_mitre_attack --domain enterprise
 #   docker compose exec backend python manage.py ingest_mitre_attack --domain ics
 #   docker compose exec backend python manage.py ingest_owasp
