@@ -28,6 +28,18 @@ Guia de uso, uma página por funcionalidade:
 
 ### Começando
 
+Jeito recomendado — o script baixa tudo, gera os segredos, sobe a stack e
+exibe o setup token ao final (veja [Instalação](Instalacao-PT)):
+
+```bash
+mkdir -p secmatrix && cd secmatrix
+wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+# Windows (PowerShell): irm https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.ps1 | iex
+# Depois abra /setup · https://localhost:10443
+```
+
+Instalação manual (opcional):
+
 ```bash
 mkdir -p secmatrix && cd secmatrix
 BASE="https://raw.githubusercontent.com/helviojunior/secmatrix/main"
@@ -57,6 +69,18 @@ Usage guide, one page per feature:
 | [Configure the MCP](Configure-MCP-EN) | Step by step: create the token and connect the MCP client |
 
 ### Getting started
+
+Recommended — the script downloads everything, generates the secrets, brings the
+stack up and prints the setup token at the end (see [Installation](Installation-EN)):
+
+```bash
+mkdir -p secmatrix && cd secmatrix
+wget --no-cache -q -O- https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.sh | sudo bash
+# Windows (PowerShell): irm https://raw.githubusercontent.com/helviojunior/secmatrix/main/start.ps1 | iex
+# Then open /setup · https://localhost:10443
+```
+
+Manual install (optional):
 
 ```bash
 mkdir -p secmatrix && cd secmatrix
