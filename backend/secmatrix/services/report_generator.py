@@ -77,7 +77,9 @@ PENTEST_TYPE_DISPLAY = {
     'mobile': 'Mobile Application',
     'infra': 'Infrastructure',
     'cloud': 'Cloud',
-    'wargame': 'Ataque e Defesa',
+    'purple': 'Ataque e Defesa',
+    'wargame': 'Ataque e Defesa',  # legacy slug (pre-0090 rename)
+    'ics_ot': 'ICS/OT',
     'api': 'API',
 }
 

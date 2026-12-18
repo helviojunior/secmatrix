@@ -65,6 +65,16 @@ STEPS = [
         "args": {},
         "stages": ["parsing", "creating"],
     },
+    {
+        # Internal step (no command): now that every framework has been
+        # ingested, (re)link the default pentest types to their frameworks.
+        # OWASP links cannot be set earlier (the OWASP framework rows do not
+        # exist until the steps above run), so this is the final step.
+        "key": "defaults",
+        "cmd": None,
+        "args": {},
+        "stages": ["creating"],
+    },
 ]
 
 # Substrings the commands print on stdout → the stage they signal. Matched in
@@ -191,6 +201,23 @@ class _StepWriter(io.TextIOBase):
         pass
 
 
+def _run_internal_step(key):
+    """Execute a non-command step (``cmd`` is ``None``) by dispatch on its key."""
+    if key == "defaults":
+        from secmatrix.dbmodels.framework import Framework
+        from secmatrix.dbmodels.pentest_type import PentestType
+        from secmatrix.services.pentest_type_defaults import (
+            seed_pentest_type_defaults,
+        )
+
+        _advance(key, "creating", "Linking default pentest types to frameworks")
+        seed_pentest_type_defaults(
+            PentestType, Framework, replace_frameworks=True,
+        )
+        return
+    raise ValueError(f"Unknown internal setup step: {key}")
+
+
 def _run():
     try:
         for step in STEPS:
@@ -198,11 +225,15 @@ def _run():
             # Light up the first stage immediately so the UI never shows a blank
             # running step.
             _advance(step["key"], step["stages"][0], "")
-            writer = _StepWriter(step["key"], _MARKERS[step["cmd"]])
             try:
-                call_command(
-                    step["cmd"], **step["args"], stdout=writer, stderr=writer,
-                )
+                if step["cmd"] is None:
+                    _run_internal_step(step["key"])
+                else:
+                    writer = _StepWriter(step["key"], _MARKERS[step["cmd"]])
+                    call_command(
+                        step["cmd"], **step["args"],
+                        stdout=writer, stderr=writer,
+                    )
             except Exception as exc:  # noqa: BLE001 - surfaced to the UI
                 log.exception("Setup ingestion step '%s' failed", step["key"])
                 _set_error(step["key"], str(exc))
