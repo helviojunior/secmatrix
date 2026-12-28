@@ -1,18 +1,26 @@
+import base64
 import hashlib
+import json
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from secmatrix.models import (
     Activity,
     ActivityEvidence,
     Company,
+    DetectionEvidence,
+    DetectionLog,
     Pentest,
     PentestMember,
     PentestType,
+    Retest,
+    RetestActivity,
+    RetestEvidence,
 )
 from secmatrix.views.activity import ActivityEvidenceDocumentView
 
@@ -233,3 +241,198 @@ class EvidenceDocumentViewTests(TestCase):
         self.note.refresh_from_db()
         self.assertEqual(self.note.file_type, 'body_text')
         self.assertTrue(self.note.enabled)
+
+
+class EvidenceDownloadToolTests(TestCase):
+    """The MCP download tools must stream an evidence file back as a base64
+    resource, obeying the token user's permissions.
+
+    These run the tools exactly as a client would — through
+    ``server.handle_message`` with a ``tools/call`` — so they exercise the tool
+    declaration (path template, params, binary handling) and the DRF view
+    behind it together. Covers activity (the view's new GET), detection and
+    retest evidence downloads.
+    """
+
+    def setUp(self):
+        from secmatrix.services.mcp import server, tools
+        self.server = server
+        self.tools = tools
+
+        self.user = get_user_model().objects.create(
+            email='dl@example.com', first_name='Down', last_name='Loader',
+            is_admin=True,
+        )
+        # A user with no membership and no admin rights: cannot see the test.
+        self.stranger = get_user_model().objects.create(
+            email='stranger@example.com', first_name='No', last_name='Access',
+        )
+        self.company = Company.objects.create(name='ACME')
+        self.pentest_type = PentestType.objects.create(name='Red', slug='red-dl')
+        self.pentest = Pentest.objects.create(
+            name='Pentest download',
+            company=self.company,
+            pentest_type=self.pentest_type,
+            start_date='2026-01-01',
+            end_date='2026-01-31',
+        )
+        PentestMember.objects.create(
+            pentest=self.pentest, user=self.user, team='red_team'
+        )
+        self.activity = Activity.objects.create(
+            pentest=self.pentest, name='Cenário'
+        )
+
+        self.png = b'\x89PNG\r\n\x1a\nEVIDENCE-BYTES'
+        self.evidence = self._activity_evidence('tela.png', self.png)
+
+    # -- helpers --------------------------------------------------------------
+
+    def _store(self, obj, content):
+        obj.file = default_storage.save(
+            f'test-evidences/{obj.id}', ContentFile(content)
+        )
+        obj.save(update_fields=['file'])
+        return obj
+
+    def _activity_evidence(self, file_name, content):
+        ev = ActivityEvidence.objects.create(
+            activity=self.activity, file='', name='Tela',
+            file_name=file_name, file_type='image', order=1,
+            uploaded_by=self.user,
+        )
+        return self._store(ev, content)
+
+    def _call(self, name, arguments, scope='auth', user=None):
+        message = {
+            'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+            'params': {'name': name, 'arguments': arguments},
+        }
+        response = self.server.handle_message(message, user or self.user, scope)
+        return response['result']
+
+    def _resource(self, result):
+        self.assertNotIn('isError', result, msg=result)
+        return result['content'][0]['resource']
+
+    def _error_status(self, result):
+        self.assertTrue(result.get('isError'), msg=result)
+        return json.loads(result['content'][0]['text']).get('status')
+
+    # -- activity evidence (the view's brand-new GET) -------------------------
+
+    def test_activity_download_returns_the_file_bytes(self):
+        result = self._call('activity_evidence_download', {
+            'pentest_id': str(self.pentest.id),
+            'activity_id': str(self.activity.id),
+            'evidence_id': str(self.evidence.id),
+        })
+        resource = self._resource(result)
+        self.assertEqual(resource['name'], 'tela.png')
+        self.assertEqual(resource['mimeType'], 'image/png')
+        self.assertEqual(base64.b64decode(resource['blob']), self.png)
+
+    def test_read_only_token_may_download(self):
+        # Download tools are read-access, so a read-only PAT (scope != 'auth')
+        # is allowed through — unlike the write tools.
+        result = self._call(
+            'activity_evidence_download',
+            {
+                'pentest_id': str(self.pentest.id),
+                'activity_id': str(self.activity.id),
+                'evidence_id': str(self.evidence.id),
+            },
+            scope='read',
+        )
+        resource = self._resource(result)
+        self.assertEqual(base64.b64decode(resource['blob']), self.png)
+
+    def test_download_tools_are_read_and_listed_for_read_tokens(self):
+        names = {t['name'] for t in self.tools.list_tools('read')}
+        for name in (
+            'activity_evidence_download',
+            'activity_evidences_document',
+            'detection_evidence_download',
+            'retest_evidence_download',
+        ):
+            self.assertIn(name, names)
+            self.assertEqual(self.tools.get_tool(name)['access'], 'read')
+
+    def test_stranger_without_access_cannot_download(self):
+        result = self._call(
+            'activity_evidence_download',
+            {
+                'pentest_id': str(self.pentest.id),
+                'activity_id': str(self.activity.id),
+                'evidence_id': str(self.evidence.id),
+            },
+            user=self.stranger,
+        )
+        self.assertEqual(self._error_status(result), 404)
+
+    def test_unknown_evidence_errors(self):
+        result = self._call('activity_evidence_download', {
+            'pentest_id': str(self.pentest.id),
+            'activity_id': str(self.activity.id),
+            'evidence_id': '00000000-0000-0000-0000-000000000000',
+        })
+        self.assertEqual(self._error_status(result), 404)
+
+    def test_evidence_without_a_stored_file_errors(self):
+        empty = ActivityEvidence.objects.create(
+            activity=self.activity, file='', name='Sem arquivo',
+            file_name='nada.png', file_type='image', order=2,
+            uploaded_by=self.user,
+        )
+        result = self._call('activity_evidence_download', {
+            'pentest_id': str(self.pentest.id),
+            'activity_id': str(self.activity.id),
+            'evidence_id': str(empty.id),
+        })
+        self.assertEqual(self._error_status(result), 404)
+
+    # -- detection evidence ---------------------------------------------------
+
+    def test_detection_download_returns_the_file_bytes(self):
+        detection = DetectionLog.objects.create(
+            pentest=self.pentest, detected_at=timezone.now(),
+        )
+        payload = b'siem-alert-export'
+        ev = DetectionEvidence.objects.create(
+            detection=detection, file='', name='Alerta',
+            file_name='alert.txt', file_type='text', order=1,
+        )
+        self._store(ev, payload)
+
+        result = self._call('detection_evidence_download', {
+            'pentest_id': str(self.pentest.id),
+            'detection_id': str(detection.id),
+            'evidence_id': str(ev.id),
+        })
+        resource = self._resource(result)
+        self.assertEqual(resource['name'], 'alert.txt')
+        self.assertEqual(base64.b64decode(resource['blob']), payload)
+
+    # -- retest evidence ------------------------------------------------------
+
+    def test_retest_download_returns_the_file_bytes(self):
+        retest = Retest.objects.create(pentest=self.pentest, name='Reteste 1')
+        retest_activity = RetestActivity.objects.create(
+            retest=retest, activity=self.activity,
+        )
+        payload = b'fixed-screenshot-bytes'
+        ev = RetestEvidence.objects.create(
+            retest_activity=retest_activity, file='', name='Corrigido',
+            file_name='fixed.png', file_type='image', order=1,
+        )
+        self._store(ev, payload)
+
+        result = self._call('retest_evidence_download', {
+            'pentest_id': str(self.pentest.id),
+            'retest_id': str(retest.id),
+            'retest_activity_id': str(retest_activity.id),
+            'evidence_id': str(ev.id),
+        })
+        resource = self._resource(result)
+        self.assertEqual(resource['name'], 'fixed.png')
+        self.assertEqual(base64.b64decode(resource['blob']), payload)
