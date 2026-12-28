@@ -36,7 +36,7 @@ catalogs:
 | Empresas (companies): lista das empresas acessíveis ao usuário (correlaciona com o campo `company` dos testes) + detalhe | **read-only** |
 | Testes (pentests): CRUD, close/reopen, merge, members, dashboard, history, MITRE/OWASP nav + heatmaps, unlinked activities, methodology template | read + write |
 | Apontamentos (activities): CRUD, clone, reorder, shares | read + write |
-| Evidências: texto + **upload de arquivo/print/imagem (base64)**, update, delete, reorder | read + write |
+| Evidências: listar, **visualizar conteúdo (documento)**, **baixar o arquivo (base64)**, texto + **upload de arquivo/print/imagem (base64)**, update, delete, reorder | read + write (download/visualização: read) |
 | Blue/Purple Team: detecções, respostas, evidências de detecção, posições táticas, refutar | read + write |
 | Retestes, Escopo, Cronograma, Requisitos | read + write |
 | Tipos de teste (pentest types) | read + write |
@@ -48,6 +48,14 @@ catalogs:
 `retest_evidence_upload` take a base64 `file_base64` + `file_name` (+ optional
 `data` form fields); text evidences use `*_evidence_add_text` with
 `data: {content, file_type, name}`.
+
+To read evidences back, `activity_evidences_document` returns the whole
+evidence set of an apontamento with text/note/source inlined and image URLs
+(for *viewing* the content), while `activity_evidence_download`,
+`detection_evidence_download` and `retest_evidence_download` stream a single
+evidence file back as an embedded base64 resource (capped at 25 MiB, like
+`report_download`). All four are **read** tools, so a read-only PAT can view
+and download evidences but not change them.
 
 **Never exposed:** user management, ChatGPT settings, and the **Backup/Restore**
 engine (backup is super-admin + interactive-session only, blocked from API and

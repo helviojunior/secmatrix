@@ -614,6 +614,50 @@ class ActivityEvidenceDetailView(ActivityBaseView):
         return evidence, None
 
     @extend_schema(
+        summary='Baixar arquivo de evidência',
+        responses={
+            200: {
+                'type': 'string',
+                'format': 'binary',
+                'description': 'Arquivo da evidência',
+            },
+            404: inline_serializer(
+                name='ActivityEvidenceDownloadError404',
+                fields={'detail': serializers.CharField()},
+            ),
+        },
+    )
+    @require_scope(required_scope='auth')
+    def get(self, request, pk, activity_pk, evidence_pk):
+        """Download an activity evidence file.
+
+        Direct, authenticated download that reuses the same pentest-access
+        check as the rest of the resource (via ``_get_evidence``). Mirrors the
+        detection and retest evidence detail views, which already serve their
+        file on GET. The console keeps using the single-use token flow
+        (``download-token`` + public ``EvidenceDownloadView``); this adds the
+        authenticated path the REST API and MCP need.
+        """
+        evidence, error = self._get_evidence(request, pk, activity_pk, evidence_pk)
+        if error:
+            return error
+
+        if not evidence.file or not default_storage.exists(evidence.file.name):
+            return Response(
+                {'detail': tr(request, 'error.fileNotFound')},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        file_handle = default_storage.open(evidence.file.name, 'rb')
+        mime, _ = mimetypes.guess_type(evidence.file_name)
+        if not mime:
+            mime = 'application/octet-stream'
+
+        response = FileResponse(file_handle, content_type=mime)
+        response['Content-Disposition'] = f'inline; filename="{evidence.file_name}"'
+        return response
+
+    @extend_schema(
         summary='Atualizar evidência (parcial)',
         request=inline_serializer(
             name='ActivityEvidencePatchRequest',

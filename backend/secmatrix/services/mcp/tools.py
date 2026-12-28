@@ -13,7 +13,8 @@ its findings from the UI —
   - Testes (pentests): CRUD, close/reopen, merge, members, dashboard, history,
     MITRE/OWASP nav + heatmaps, unlinked activities, methodology template
   - Apontamentos (activities): CRUD, clone, reorder, shares, and full evidence
-    management (text + file/print/image upload via base64, update, delete, reorder)
+    management (text + file/print/image upload via base64, update, delete,
+    reorder, view inline content via document, and download the file as base64)
   - Blue/Purple Team: detections, responses, detection evidences, tactical
     positions, refute
   - Retestes, Escopo, Cronograma, Requisitos
@@ -236,11 +237,37 @@ TOOLS = [
     {
         "name": "activity_evidences_list", "title": "Listar evidências",
         "access": "read",
-        "description": "Lista as evidências de um apontamento.",
+        "description": "Lista as evidências de um apontamento (metadados + "
+                       "miniatura). Para ver o conteúdo textual inline ou baixar "
+                       "o arquivo use activity_evidences_document / "
+                       "activity_evidence_download.",
         "view": "secmatrix.views.activity.ActivityEvidenceListCreateView",
         "method": "get",
         "path": "/api/pentests/{pk}/activities/{activity_pk}/evidences/",
         "path_params": [["pentest_id", "pk"], ["activity_id", "activity_pk"]],
+    },
+    {
+        "name": "activity_evidences_document", "title": "Ver documento de evidências",
+        "access": "read",
+        "description": "Retorna as evidências de um apontamento como documento: "
+                       "texto/nota/código-fonte inline e URL de imagem — ideal "
+                       "para visualizar o conteúdo das evidências de uma vez.",
+        "view": "secmatrix.views.activity.ActivityEvidenceDocumentView",
+        "method": "get",
+        "path": "/api/pentests/{pk}/activities/{activity_pk}/evidences/document/",
+        "path_params": [["pentest_id", "pk"], ["activity_id", "activity_pk"]],
+    },
+    {
+        "name": "activity_evidence_download", "title": "Baixar evidência (arquivo)",
+        "access": "read",
+        "description": "Baixa o arquivo de uma evidência (print, imagem, PDF, "
+                       "texto, etc.) como conteúdo binário embutido (base64).",
+        "view": "secmatrix.views.activity.ActivityEvidenceDetailView",
+        "method": "get",
+        "path": "/api/pentests/{pk}/activities/{activity_pk}/evidences/{evidence_pk}/",
+        "path_params": [["pentest_id", "pk"], ["activity_id", "activity_pk"],
+                        ["evidence_id", "evidence_pk"]],
+        "binary": True,
     },
     {
         "name": "activity_create", "title": "Criar apontamento", "access": "write",
@@ -514,6 +541,18 @@ TOOLS = [
         "upload": True,
     },
     {
+        "name": "detection_evidence_download", "title": "Baixar evidência da detecção",
+        "access": "read",
+        "description": "Baixa o arquivo de uma evidência de detecção "
+                       "(print/imagem/etc.) como conteúdo binário embutido (base64).",
+        "view": "secmatrix.views.detection.DetectionEvidenceDetailView",
+        "method": "get",
+        "path": "/api/pentests/{pk}/detections/{detection_pk}/evidences/{evidence_pk}/",
+        "path_params": [["pentest_id", "pk"], ["detection_id", "detection_pk"],
+                        ["evidence_id", "evidence_pk"]],
+        "binary": True,
+    },
+    {
         "name": "detection_evidence_update", "title": "Atualizar evidência da detecção",
         "access": "write",
         "description": "Atualiza uma evidência de detecção (data: name, content, "
@@ -656,6 +695,19 @@ TOOLS = [
         "path_params": [["pentest_id", "pk"], ["retest_id", "retest_pk"],
                         ["retest_activity_id", "retest_activity_pk"]],
         "upload": True,
+    },
+    {
+        "name": "retest_evidence_download", "title": "Baixar evidência do reteste",
+        "access": "read",
+        "description": "Baixa o arquivo de uma evidência de reteste como "
+                       "conteúdo binário embutido (base64).",
+        "view": "secmatrix.views.retest.RetestEvidenceDetailView",
+        "method": "get",
+        "path": "/api/pentests/{pk}/retests/{retest_pk}/activities/{retest_activity_pk}/evidences/{evidence_pk}/",
+        "path_params": [["pentest_id", "pk"], ["retest_id", "retest_pk"],
+                        ["retest_activity_id", "retest_activity_pk"],
+                        ["evidence_id", "evidence_pk"]],
+        "binary": True,
     },
     {
         "name": "retest_evidence_update", "title": "Atualizar evidência do reteste",

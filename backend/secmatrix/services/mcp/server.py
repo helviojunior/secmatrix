@@ -80,7 +80,7 @@ def _call_tool(params, user, scope):
         return {"content": [{
             "type": "resource",
             "resource": {
-                "uri": f"secmatrix://report/{filename}",
+                "uri": f"secmatrix://file/{filename}",
                 "name": filename,
                 "mimeType": mime,
                 "blob": b64,
