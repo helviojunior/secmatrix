@@ -129,6 +129,25 @@ upload it** — one or more screenshots per finding is the norm, not the excepti
 Redact secrets only where required by the engagement's rules; otherwise keep the
 proof intact.
 
+### Read back, view and download evidence
+
+Reading evidence back needs only a **read** token — a read-only PAT can view and
+download evidence, just not change it.
+
+| What you want | Tool | Returns |
+|---|---|---|
+| The list of evidences (metadata + thumbnail) | `activity_evidences_list` | JSON: id, name, `file_type`, order, small `thumbnail_base64` |
+| **View** the full textual content at once | `activity_evidences_document` | JSON document: text/note/source-code inlined + image URLs — the quickest way to *read* what an apontamento proves |
+| **Download** a single evidence file | `activity_evidence_download` | The file embedded as a base64 `resource` (print/image/PDF/text) |
+
+- Prefer `activity_evidences_document` to **review** a finding's proof: it inlines
+  the code and command outputs so you can read them without downloading anything.
+- Use `activity_evidence_download` when you need the **actual bytes** of one file
+  (e.g. to inspect or re-attach a screenshot/binary). It is capped at 25 MiB; a
+  larger file must be fetched from the app.
+- The same download exists for Blue/Purple-Team and retest proof:
+  `detection_evidence_download` and `retest_evidence_download` (both **read**).
+
 ---
 
 ## Dependencies — chain findings that build on each other
@@ -239,7 +258,8 @@ Always ask (do not guess) in these situations:
 5. Attach evidence (code used + outputs + screenshots):
      activity_evidence_add_text (source_code / text / body_text / note)
      activity_evidence_upload (images/prints/binaries)
-6. Verify: activity_get + activity_evidences_list → confirm with the user
+6. Verify: activity_get + activity_evidences_list (or activity_evidences_document
+     to read the content back) → confirm with the user
 ```
 
 ### Checklist (a finding is "recorded" only when all hold)
@@ -252,7 +272,7 @@ Always ask (do not guess) in these situations:
 - [ ] `depends_on_ids` set when the finding **relies on an earlier one** to be valid/executed
 - [ ] All text written in the **company's `report_language`**
 - [ ] Evidence attached: **code/commands used** *and* their **outputs/returns** (+ screenshots)
-- [ ] Verified via `activity_get` / `activity_evidences_list`
+- [ ] Verified via `activity_get` / `activity_evidences_list` (or `activity_evidences_document` to read the content back)
 
 ---
 
@@ -294,7 +314,10 @@ Always ask (do not guess) in these situations:
 | Create / update activity | `activity_create` / `activity_update` | write |
 | Add text evidence (code/output/note) | `activity_evidence_add_text` | write |
 | Upload file evidence (print/image/binary) | `activity_evidence_upload` | write |
-| List / read evidence | `activity_evidences_list` / `activity_get` | read |
+| List evidence (metadata + thumbnail) | `activity_evidences_list` | read |
+| View evidence content inline (document) | `activity_evidences_document` | read |
+| Download an evidence file (base64) | `activity_evidence_download` | read |
+| Download detection / retest evidence file | `detection_evidence_download` / `retest_evidence_download` | read |
 
 Full tool catalogue and access matrix: **[../../MCP.md](../../MCP.md)**.
 Runnable Python examples: **[scripts/](scripts/)**.
