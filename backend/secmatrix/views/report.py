@@ -2,7 +2,6 @@ import logging
 import mimetypes
 import threading
 
-from django.db import close_old_connections
 from django.http import FileResponse
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
@@ -18,26 +17,27 @@ from secmatrix.report_serializers import (
     ReportDetailSerializer,
     ReportListSerializer,
 )
-from secmatrix.services.report_generator import generate_pentest_report
-from secmatrix.services.pptx_generator import generate_pptx_report
+from secmatrix.services.report_runner import launch_generation
 from secmatrix.views.pentest import PentestBaseView
 
 logger = logging.getLogger(__name__)
 
 
-def _generate_report_async(report_id):
-    """Run report generation in a background thread."""
-    try:
-        close_old_connections()
-        report = Report.objects.get(pk=report_id)
-        if report.format == 'pptx':
-            generate_pptx_report(report)
-        else:
-            generate_pentest_report(report)
-    except Exception as e:
-        logger.exception(f'Background report generation failed: {e}')
-    finally:
-        close_old_connections()
+def _start_generation(report_id):
+    """Kick off generation in a background thread.
+
+    The heavy render runs in an isolated child process (see
+    services/report_runner.launch_generation): an OOM kill lands on that
+    process, not on this uWSGI worker, and a watchdog fails any report whose
+    generator process dies or times out, so a report can never hang in
+    'generating' forever.
+    """
+    thread = threading.Thread(
+        target=launch_generation,
+        args=(report_id,),
+        daemon=True,
+    )
+    thread.start()
 
 
 class ReportListCreateView(PentestBaseView):
@@ -141,13 +141,8 @@ class ReportListCreateView(PentestBaseView):
             **text_values,
         )
 
-        # Run generation in background thread
-        thread = threading.Thread(
-            target=_generate_report_async,
-            args=(report.id,),
-            daemon=True,
-        )
-        thread.start()
+        # Render in an isolated, watchdog-controlled process.
+        _start_generation(report.id)
 
         return Response(
             ReportDetailSerializer(report).data,
@@ -319,14 +314,12 @@ class ReportRegenerateView(PentestBaseView):
 
         report.status = 'pending'
         report.error_message = ''
+        report.generation_pid = None
+        report.generation_host = ''
+        report.generation_started_at = None
         report.save()
 
-        # Run generation in background thread
-        thread = threading.Thread(
-            target=_generate_report_async,
-            args=(report.id,),
-            daemon=True,
-        )
-        thread.start()
+        # Render in an isolated, watchdog-controlled process.
+        _start_generation(report.id)
 
         return Response(ReportDetailSerializer(report).data)

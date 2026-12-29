@@ -402,9 +402,23 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
 
+# Max wall-clock (seconds) a single report render may take before the launcher
+# and the watchdog consider it dead and fail it (see services/report_runner.py).
+REPORT_GENERATION_TIMEOUT = int(os.environ.get('REPORT_GENERATION_TIMEOUT', '900'))
+
 CRONJOBS = [
     ('*/5 * * * *', 'secmatrix.cron.update_pentest_stats'),
+    # Watchdog: fail reports whose isolated generation process died (OOM/kill)
+    # or timed out, so they never hang in 'generating'.
+    ('* * * * *', 'secmatrix.cron.watchdog_reports'),
 ]
+
+# django_crontab line decoration. The entrypoint sets CRONTAB_COMMAND_PREFIX to
+# source the container environment (cron runs jobs with a minimal env) and
+# CRONTAB_COMMAND_SUFFIX to capture output to a log; both default to empty so
+# local/dev runs of `crontab add` stay plain.
+CRONTAB_COMMAND_PREFIX = os.environ.get('CRONTAB_COMMAND_PREFIX', '')
+CRONTAB_COMMAND_SUFFIX = os.environ.get('CRONTAB_COMMAND_SUFFIX', '')
 
 # Django REST Framework
 REST_FRAMEWORK = {

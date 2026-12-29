@@ -7,6 +7,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libmagic1 \
     curl \
     jq \
+    # cron: runs the scheduled jobs (django_crontab) — pentest-stats refresh and
+    # the report-generation watchdog. The entrypoint starts the daemon and
+    # registers the jobs. Without this the crontab is never executed.
+    cron \
     # gosu: dropar privilégio de root para o usuário 'app' no entrypoint, depois
     # de ajustar a posse do volume bind-montado (ver entrypoint.sh).
     gosu \

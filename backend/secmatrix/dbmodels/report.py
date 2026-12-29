@@ -62,6 +62,14 @@ class Report(Base):
     )
     file = models.FileField(upload_to='reports', max_length=500, blank=True, default='')
     error_message = models.TextField(blank=True, default='')
+
+    # Watchdog bookkeeping for the isolated generation process (see
+    # services/report_runner.py). Transient: set when generation starts and
+    # cleared when it ends; a stale PID left by a killed worker is how the
+    # watchdog detects a report that died mid-render (e.g. OOM SIGKILL).
+    generation_pid = models.IntegerField(null=True, blank=True, default=None)
+    generation_host = models.CharField(max_length=255, blank=True, default='')
+    generation_started_at = models.DateTimeField(null=True, blank=True, default=None)
     overview = models.TextField(blank=True, default='')
     scope = models.TextField(blank=True, default='')
     methodology = models.TextField(blank=True, default='')

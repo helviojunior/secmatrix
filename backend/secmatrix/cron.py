@@ -21,3 +21,12 @@ def update_pentest_stats():
             logging.getLogger(__name__).error(
                 f'Failed to compute stats for pentest {pentest.id}: {e}'
             )
+
+
+def watchdog_reports():
+    """Fail reports whose isolated generation process died (e.g. OOM SIGKILL)
+    or timed out, so a report never stays stuck in 'generating'.
+    Scheduled to run every minute.
+    """
+    from secmatrix.services.report_runner import watchdog_reports as _run
+    _run()
