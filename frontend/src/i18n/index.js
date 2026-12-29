@@ -103,3 +103,12 @@ export function useI18n() {
   if (!ctx) throw new Error("useI18n must be used within I18nProvider");
   return ctx;
 }
+
+// Escolhe o rótulo de um dado de referência (OWASP/MITRE) conforme o idioma
+// atual. Esses dados vêm do backend em inglês (`name`/`description`) e, quando
+// existe, em português (`*_pt`). Em pt-br mostramos o português (caindo para o
+// inglês quando vazio); nos demais idiomas mostramos o inglês (caindo para o
+// português). Evita o antigo `name_pt || name`, que deixava tudo em português.
+export function localizedName(lang, en, pt) {
+  return lang === "pt-br" ? (pt || en) : (en || pt);
+}

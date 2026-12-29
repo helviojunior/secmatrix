@@ -5,7 +5,14 @@ from django.core.files.storage import default_storage
 from rest_framework import serializers
 
 from secmatrix.models import Activity, ActivityEvidence, DownloadToken, OwaspTestGuide, DetectionLog, ResponseLog, TacticalPosition
+from secmatrix.i18n import language_for, localized_name
 from secmatrix.services.mitre_phase import resolve_tactic
+
+
+def _context_lang(context):
+    """Idioma efetivo da requisição guardada no contexto do serializer."""
+    request = context.get('request') if context else None
+    return language_for(getattr(request, 'user', None))
 
 
 class ActivityEvidenceSerializer(serializers.ModelSerializer):
@@ -171,12 +178,14 @@ class ActivityListSerializer(serializers.ModelSerializer):
 
     def get_technique_name(self, obj):
         if obj.technique:
-            return obj.technique.name_pt or obj.technique.name
+            lang = _context_lang(self.context)
+            return localized_name(lang, obj.technique.name, obj.technique.name_pt)
         return None
 
     def get_owasp_item_name(self, obj):
         if obj.owasp_item:
-            return obj.owasp_item.name_pt or obj.owasp_item.name
+            lang = _context_lang(self.context)
+            return localized_name(lang, obj.owasp_item.name, obj.owasp_item.name_pt)
         return None
 
     def get_evidence_count(self, obj):
@@ -234,12 +243,14 @@ class ActivityDetailSerializer(serializers.ModelSerializer):
 
     def get_technique_name(self, obj):
         if obj.technique:
-            return obj.technique.name_pt or obj.technique.name
+            lang = _context_lang(self.context)
+            return localized_name(lang, obj.technique.name, obj.technique.name_pt)
         return None
 
     def get_owasp_item_name(self, obj):
         if obj.owasp_item:
-            return obj.owasp_item.name_pt or obj.owasp_item.name
+            lang = _context_lang(self.context)
+            return localized_name(lang, obj.owasp_item.name, obj.owasp_item.name_pt)
         return None
 
     def get_evidences(self, obj):

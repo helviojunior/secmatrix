@@ -214,7 +214,8 @@ class ActivityListCreateView(ActivityBaseView):
         # Hide blue team data from red team members during active pentest
         hide_blue = self._should_hide_blue_team(request.user, pentest)
         serializer = ActivityListSerializer(
-            activities, many=True, context={'hide_blue_team': hide_blue},
+            activities, many=True,
+            context={'hide_blue_team': hide_blue, 'request': request},
         )
         return Response(serializer.data)
 

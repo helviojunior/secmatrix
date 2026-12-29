@@ -503,6 +503,20 @@ def language_for(user):
     return normalize_language(getattr(user, 'effective_language', None))
 
 
+def localized_name(lang, en, pt):
+    """Escolhe o rótulo de um dado de referência (OWASP/MITRE) para o idioma.
+
+    Os dados de referência guardam o texto em inglês (``name``) e, opcionalmente,
+    em português (``name_pt``). Quem lê em pt-br recebe o português (caindo para o
+    inglês quando vazio); qualquer outro idioma recebe o inglês (caindo para o
+    português quando vazio). Antes isso era ``name_pt or name`` fixo, que deixava
+    a navegação sempre em português mesmo com a conta/empresa em inglês.
+    """
+    if normalize_language(lang) == 'pt-br':
+        return pt or en
+    return en or pt
+
+
 def system_default_language():
     """Padrão do sistema (configurável por deploy, ``settings.DEFAULT_LANGUAGE``).
 
