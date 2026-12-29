@@ -30,6 +30,7 @@ To make this robust we:
 
 import logging
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -62,6 +63,42 @@ def _manage_py():
     return str(Path(settings.BASE_DIR) / 'manage.py')
 
 
+def _python_executable():
+    """Resolve a real Python interpreter to launch the child process.
+
+    ``sys.executable`` is NOT reliable here: under an embedded server like
+    uWSGI (``uwsgi --module matrix.wsgi``) or mod_wsgi it points at the server
+    binary, not at Python. Launching ``[sys.executable, 'manage.py', ...]`` then
+    runs ``uwsgi manage.py generate_report <id>``, which exits with code 1 in
+    seconds — so generation appears to "fail" even though the generator works
+    when run as a normal ``python`` child.
+
+    Order: an explicit override (env ``PYTHON_EXECUTABLE`` / settings), then
+    ``sys.executable`` only when it actually looks like Python, then a real
+    ``python3``/``python`` on PATH.
+    """
+    override = (
+        os.environ.get('PYTHON_EXECUTABLE')
+        or getattr(settings, 'PYTHON_EXECUTABLE', '')
+    )
+    if override:
+        return override
+
+    exe = sys.executable or ''
+    if exe and os.path.basename(exe).lower().startswith('python'):
+        return exe
+
+    for name in ('python3', 'python'):
+        found = shutil.which(name)
+        if found:
+            return found
+
+    # Last resort: the common container path, then a bare name on PATH.
+    if os.path.exists('/usr/local/bin/python'):
+        return '/usr/local/bin/python'
+    return 'python3'
+
+
 def _pid_alive(pid):
     """True if a process with this PID exists on the local host."""
     if not pid:
@@ -92,6 +129,19 @@ def _clear_pid(report_id):
     from secmatrix.models import Report
     close_old_connections()
     Report.objects.filter(pk=report_id).update(generation_pid=None)
+
+
+def _child_log():
+    """Open an append handle for the child's stdout/stderr, so a failing child
+    leaves a traceback behind instead of vanishing into DEVNULL. Falls back to
+    DEVNULL when no writable data dir is available (e.g. dev/tests)."""
+    data_dir = getattr(settings, 'DATA_DIR', None)
+    try:
+        if data_dir and os.path.isdir(data_dir) and os.access(data_dir, os.W_OK):
+            return open(os.path.join(str(data_dir), 'report-generation.log'), 'a')
+    except Exception:  # pragma: no cover - logging must never block generation
+        pass
+    return subprocess.DEVNULL
 
 
 # ---------------------------------------------------------------------------
@@ -143,19 +193,27 @@ def launch_generation(report_id):
     from secmatrix.models import Report
 
     report_id = str(report_id)
-    cmd = [sys.executable, _manage_py(), 'generate_report', report_id]
+    cmd = [_python_executable(), _manage_py(), 'generate_report', report_id]
+    log = _child_log()
     try:
         proc = subprocess.Popen(
             cmd,
             cwd=str(settings.BASE_DIR),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
             close_fds=True,
         )
     except Exception as exc:  # pragma: no cover - launch failure is rare
         logger.exception('Failed to launch report generation for %s', report_id)
         _mark_failed(report_id, f'Falha ao iniciar o processo de geração: {exc}')
         return
+    finally:
+        # Popen dup'd the fd; close our own handle (not the DEVNULL sentinel).
+        if log not in (subprocess.DEVNULL, None) and hasattr(log, 'close'):
+            try:
+                log.close()
+            except Exception:
+                pass
 
     # Record the PID so the watchdog can tell whether it is still alive.
     close_old_connections()
