@@ -458,17 +458,23 @@ export default function Login() {
 
     try {
       const res = await api.post("/api/auth/email/", { email });
+      // Só avança (MFA ou, com skip_mfa, direto para a senha) quando o passo de
+      // e-mail realmente registrou o e-mail na sessão. Se falhar, mostramos o
+      // erro aqui mesmo em vez de seguir para o MFA e cair em "Sessão inválida".
       if (res.data?.skip_mfa) {
-        setLoading(false);
         setStep(3);
-        return;
+      } else if (step === 1) {
+        setStep(2);
       }
     } catch (err) {
-      // Always proceed to step 2 regardless of response
+      const message =
+        err.response?.data?.email?.[0] ||
+        err.response?.data?.detail ||
+        t("login.invalidEmail");
+      setError(message);
     } finally {
       setLoading(false);
     }
-    if (step === 1) setStep(2);
   };
 
   const handleMfaSubmit = async (codeOrEvent) => {

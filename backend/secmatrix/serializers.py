@@ -7,8 +7,26 @@ from secmatrix.dbmodels.ui_settings import UiSettings
 from secmatrix.dbmodels.report_theme import ReportTheme
 
 
+# Endereços que dispensam a validação estrita de formato de e-mail (RFC). O
+# admin padrão criado no bootstrap usa um endereço local sem TLD (admin@matrix),
+# que um EmailField rejeitaria — impedindo o login. A comparação é feita sobre o
+# valor normalizado (strip + lower), igual ao que a view usa depois.
+EMAIL_FORMAT_WHITELIST = {'admin@matrix'}
+
+
 class EmailStepSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    email = serializers.CharField()
+
+    def validate_email(self, value):
+        if value.strip().lower() in EMAIL_FORMAT_WHITELIST:
+            return value
+        from django.core.validators import validate_email as _validate_email
+        from django.core.exceptions import ValidationError as DjangoValidationError
+        try:
+            _validate_email(value)
+        except DjangoValidationError:
+            raise serializers.ValidationError('Informe um endereço de e-mail válido.')
+        return value
 
 
 class MfaStepSerializer(serializers.Serializer):
